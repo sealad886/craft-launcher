@@ -144,6 +144,14 @@ pub struct Settings {
     /// asks on its own. Linux always batches (see `updates_batched`) and ignores this.
     #[serde(default)]
     pub batch_updates: bool,
+    /// macOS: apps whose separate command-line tools are installed and updated with them.
+    #[serde(default)]
+    pub cli_apps: std::collections::BTreeSet<String>,
+    /// macOS: install available command-line tools with apps unless individually excluded.
+    #[serde(alias = "install_cli")]
+    pub cli_default: bool,
+    /// Apps explicitly opted out of the global CLI default, including after CLI removal.
+    pub cli_excluded: std::collections::BTreeSet<String>,
     /// Show a system notification when an installed app has an update.
     pub notify: bool,
     pub prereleases: bool,
@@ -216,6 +224,22 @@ impl Default for FontSettings {
 impl Settings {
     /// Machine-readable code for "follow the system language".
     pub const LANGUAGE_AUTO: &str = "auto";
+
+    /// Resolve an app's choice against the global default; explicit opt-outs take precedence.
+    pub fn cli_enabled(&self, id: &str) -> bool {
+        !self.cli_excluded.contains(id) && (self.cli_default || self.cli_apps.contains(id))
+    }
+
+    /// Save an explicit app choice, independent of later changes to the global default.
+    pub fn set_cli_enabled(&mut self, id: &str, enabled: bool) {
+        if enabled {
+            self.cli_excluded.remove(id);
+            self.cli_apps.insert(id.to_string());
+        } else {
+            self.cli_apps.remove(id);
+            self.cli_excluded.insert(id.to_string());
+        }
+    }
 
     pub(crate) fn preferred_kinds_is_explicit(&self, inferred: &[PackageKind]) -> bool {
         self.preferred_kinds_explicit.unwrap_or(self.preferred_kinds != inferred)
@@ -384,6 +408,9 @@ impl Default for Settings {
             check_every: CheckEvery::Hour,
             auto_update: false,
             batch_updates: false,
+            cli_apps: Default::default(),
+            cli_default: false,
+            cli_excluded: Default::default(),
             notify: true,
             prereleases: false,
             nightly_enabled: false,
@@ -442,6 +469,42 @@ mod tests {
         let s = Settings { batch_updates: false, ..Settings::default() };
         assert_eq!(s.updates_batched(), cfg!(target_os = "linux"));
         assert!(Settings { batch_updates: true, ..Settings::default() }.updates_batched());
+    }
+
+    #[test]
+    fn legacy_cli_install_choice_migrates_to_the_canonical_default() {
+        for enabled in [false, true] {
+            let legacy = serde_json::json!({ "install_cli": enabled });
+            let settings: Settings = serde_json::from_value(legacy).expect("legacy CLI settings");
+            assert_eq!(settings.cli_default, enabled);
+            assert_eq!(settings.cli_enabled("photocraft"), enabled);
+            let saved = serde_json::to_value(&settings).expect("save migrated settings");
+            assert_eq!(saved.get("cli_default"), Some(&serde_json::Value::Bool(enabled)));
+            assert!(saved.get("install_cli").is_none());
+            let restored: Settings = serde_json::from_value(saved).expect("canonical CLI settings");
+            assert_eq!(restored, settings);
+        }
+    }
+
+    #[test]
+    fn cli_default_preserves_explicit_choices_and_round_trips() {
+        let mut settings: Settings = serde_json::from_str(r#"{"cli_apps":["lightcraft"]}"#).expect("existing settings");
+        assert!(!settings.cli_default);
+        assert!(settings.cli_enabled("lightcraft"));
+        assert!(!settings.cli_enabled("photocraft"));
+        settings.set_cli_enabled("photocraft", false);
+        settings.cli_default = true;
+        assert!(!settings.cli_enabled("photocraft"));
+        assert!(settings.cli_enabled("future-catalog-app"));
+        settings.set_cli_enabled("photocraft", true);
+        assert!(settings.cli_enabled("photocraft"));
+        settings.set_cli_enabled("lightcraft", false);
+        let restored: Settings = serde_json::from_str(&serde_json::to_string(&settings).expect("serialize")).expect("deserialize");
+        assert_eq!(restored, settings);
+        assert!(!restored.cli_enabled("lightcraft"));
+        settings.cli_default = false;
+        assert!(settings.cli_enabled("photocraft"));
+        assert!(!settings.cli_enabled("future-catalog-app"));
     }
 
     #[test]

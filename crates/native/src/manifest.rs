@@ -36,12 +36,27 @@ pub struct InstalledRelease {
     pub package: String,
 }
 
+/// One command-line tool the launcher installed beside an app (macOS).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CliRecord {
+    pub version: String,
+    /// The folder the tool was installed into, under the launcher's own `cli` folder.
+    pub folder: PathBuf,
+    /// The link to the tool in the launcher's `cli/bin` folder, the one place a PATH line needs.
+    pub link: PathBuf,
+    /// Unix seconds.
+    pub installed_at: i64,
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Manifest {
     pub apps: BTreeMap<String, Record>,
     /// For copies the system's installer keeps the record of (`apps` has none for them).
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub releases: BTreeMap<String, InstalledRelease>,
+    /// Command-line tools, by app id.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub cli: BTreeMap<String, CliRecord>,
 }
 
 impl Manifest {

@@ -100,6 +100,7 @@
 	Only when I ask	Лише за моїм запитом
 	Automatically download and install updates	Автоматично завантажувати й встановлювати оновлення
 	Ask for permission once when updating all apps	Запитувати дозвіл один раз під час оновлення всіх застосунків
+	To use the tools in Terminal, add this line to your shell's start-up file:	Щоб користуватися інструментами в Терміналі, додайте цей рядок до файлу запуску командної оболонки:
 	Notify me when an installed app has an update	Повідомляти, коли для встановленого застосунку з’являється оновлення
 	Include pre-releases (betas and release candidates)	Включати передвипуски (бета-версії та реліз-кандидати)
 	Installing on Linux	Встановлення в Linux
@@ -953,3 +954,81 @@ stencilcraft	Vinyl, stencil and laser cut studio	Студія вінілу, тр
 	Themes	Themes
 	Show	Show
 	Hide	Hide
+
+	Install command-line tool and keep it up to date	Інсталювати інструмент командного рядка й автоматично оновлювати його
+	Install or repair command-line tool	Інсталювати або відновити інструмент командного рядка
+	Install command-line tools alongside apps by default	Інсталювати інструменти командного рядка разом із застосунками за замовчуванням
+	Available tools are installed on the next app install or update. Change individual apps in their menus.	Доступні інструменти буде інстальовано під час наступної інсталяції або оновлення застосунку. Налаштування окремих застосунків можна змінити в їхніх меню.
+	Uninstall command-line tool…	Видалити інструмент командного рядка…
+	Uninstall command-line tool?	Видалити інструмент командного рядка?
+	Only the command-line tool will be removed. Your documents and settings stay.	Буде видалено лише інструмент командного рядка. Ваші документи й налаштування буде збережено.
+
+# CLI install/update/removal/recovery. Names, paths, versions are opaque identities; cli/error/restore/removed may contain localized nested messages.
+@msg	{name} command-line tool {version} was installed	Інструмент командного рядка {name} версії {version} встановлено
+@msg	{name} command-line tool was removed	Інструмент командного рядка {name} видалено
+@msg	{name} command-line tool couldn't be removed ({error}); its record was kept for retry.	Не вдалося видалити інструмент командного рядка {name} ({error}). Запис про нього збережено для повторної спроби.
+@msg	{name} was removed, but its command-line tool couldn't be removed ({error}); its record was kept for retry.	Застосунок {name} видалено, але його інструмент командного рядка видалити не вдалося ({error}). Запис про інструмент збережено для повторної спроби.
+@msg	{removed}, but its removal record couldn't be saved ({error}); its record was kept for retry.	{removed}, але не вдалося зберегти запис про видалення ({error}). Попередній запис збережено для повторної спроби.
+@msg	Enable this app's command-line tool on macOS before installing it.	Перед інсталяцією увімкніть інструмент командного рядка цього застосунку в macOS.
+@msg	Check for updates before installing the command-line tool.	Перевірте наявність оновлень перед інсталяцією інструмента командного рядка.
+@msg	Check for updates after changing the selected version before installing the command-line tool.	Після зміни вибраної версії знову перевірте наявність оновлень перед інсталяцією інструмента командного рядка.
+@msg	Install the selected app version before installing its matching command-line tool.	Встановіть вибрану версію застосунку перед інсталяцією відповідного інструмента командного рядка.
+@msg	command-line tools aren't installed in portable mode	у портативному режимі інструменти командного рядка не встановлюються
+@msg	this release has no command-line tool; the installed tool stays at {version}	цей випуск не містить інструмента командного рядка, тому встановлена версія інструмента залишиться {version}
+@msg	this release has no command-line tool for this platform	цей випуск не містить інструмента командного рядка для цієї платформи
+@msg	command-line tool installation is only available on macOS	інсталяція інструментів командного рядка доступна лише в macOS
+@msg	ArtCraft Launcher has no macOS signing team recorded for this app, so its command-line tool wasn't installed	в ArtCraft Launcher не вказано команду підписання macOS для цього застосунку, тому його інструмент командного рядка не встановлено
+@msg	no macOS signing team is configured for this app	для цього застосунку не налаштовано команду підписання macOS
+@msg	no valid macOS signing team is configured, so the command-line tool wasn't installed	дійсну команду підписання macOS не налаштовано, тому інструмент командного рядка не встановлено
+@msg	{name}'s command-line tool download does not match the advertised version {version}.	Завантажений інструмент командного рядка {name} не відповідає зазначеній версії {version}.
+@msg	{path} already exists and wasn't made by ArtCraft Launcher, so the command-line tool wasn't installed	{path} уже існує і його створено поза ArtCraft Launcher, тому інструмент командного рядка не встановлено
+@msg	{path} is a link, so the command-line tool wasn't installed	{path} є посиланням, тому інструмент командного рядка не встановлено
+@msg	{path} isn't a folder, so the command-line tool wasn't installed	{path} не є папкою, тому інструмент командного рядка не встановлено
+@msg	the download doesn't contain {name}	у завантаженні немає {name}
+@msg	couldn't read the command-line tool's unusual path	не вдалося прочитати незвичний шлях до інструмента командного рядка
+@msg	couldn't read the command-line tool's version ({error})	не вдалося прочитати версію інструмента командного рядка ({error})
+@msg	the command-line tool didn't report a recognizable version	інструмент командного рядка не повідомив розпізнавану версію
+@msg	the requested command-line tool version isn't valid	запитана версія інструмента командного рядка недійсна
+@msg	the command-line tool reports version {actual}, but this release requires {expected}	інструмент командного рядка повідомив версію {actual}, а для цього випуску потрібна {expected}
+@msg	couldn't move the old command-line tool aside ({error})	не вдалося тимчасово перемістити попередній інструмент командного рядка ({error})
+@msg	couldn't put the command-line tool in place ({error})	не вдалося перемістити інструмент командного рядка на місце ({error})
+@msg	couldn't save the command-line tool's record ({error})	не вдалося зберегти запис про інструмент командного рядка ({error})
+@msg	couldn't remove the new tool ({error})	не вдалося видалити новий інструмент ({error})
+@msg	couldn't restore the old tool ({error})	не вдалося відновити попередній інструмент ({error})
+@msg	couldn't remove the new link ({error})	не вдалося видалити нове посилання ({error})
+@msg	couldn't restore the old link ({error})	не вдалося відновити попереднє посилання ({error})
+@msg	couldn't read the command-line tool ZIP ({error})	не вдалося прочитати ZIP-архів інструмента командного рядка ({error})
+@msg	the command-line tool ZIP contains duplicate paths	ZIP-архів інструмента командного рядка містить повторювані шляхи
+@msg	the command-line tool ZIP contains too many entries	ZIP-архів інструмента командного рядка містить забагато записів
+@msg	the command-line tool ZIP exceeds the maximum unpacked size	розпакований розмір ZIP-архіву інструмента командного рядка перевищує допустимий
+@msg	the command-line tool ZIP contains an unsafe path	ZIP-архів інструмента командного рядка містить небезпечний шлях
+@msg	the command-line tool ZIP contains an unsafe path, link or special file	ZIP-архів інструмента командного рядка містить небезпечний шлях, посилання або спеціальний файл
+@msg	the command-line tool ZIP has a nonempty directory entry	ZIP-архів інструмента командного рядка містить непорожній запис каталогу
+@msg	the command-line tool ZIP has an unexpected unpacked size	ZIP-архів інструмента командного рядка має неочікуваний розмір після розпакування
+@msg	couldn't check the tool's unusual path, so it wasn't installed	не вдалося перевірити незвичний шлях до інструмента, тому його не встановлено
+@msg	macOS verification of the command-line tool (signature integrity) did not succeed ({error}), so it wasn't installed	не вдалося перевірити цілісність підпису інструмента командного рядка в macOS ({error}), тому його не встановлено
+@msg	macOS verification of the command-line tool (developer identity) did not succeed ({error}), so it wasn't installed	не вдалося перевірити особу розробника інструмента командного рядка в macOS ({error}), тому його не встановлено
+@msg	macOS verification of the command-line tool (notarization) did not succeed ({error}), so it wasn't installed	не вдалося перевірити нотаризацію інструмента командного рядка в macOS ({error}), тому його не встановлено
+@msg	{path} already exists and doesn't point to this command-line tool, so it wasn't replaced	{path} уже існує і не вказує на цей інструмент командного рядка, тому його не замінено
+@msg	the command-line tool's removal record doesn't match this app, so nothing was removed	запис про видалення інструмента командного рядка не відповідає цьому застосунку, тому нічого не видалено
+@msg	{path} isn't a real folder, so nothing was removed through it	{path} не є звичайною папкою, тому нічого за цим шляхом не видалено
+@msg	couldn't inspect {path} ({error})	не вдалося перевірити {path} ({error})
+@msg	couldn't create {path} ({error})	не вдалося створити {path} ({error})
+@msg	couldn't create a staging folder in {path} ({error})	не вдалося створити тимчасову папку в {path} ({error})
+@msg	couldn't make {name} runnable ({error})	не вдалося зробити {name} виконуваним ({error})
+@msg	couldn't link {path} ({error})	не вдалося створити посилання {path} ({error})
+@msg	couldn't remove {path} ({error})	не вдалося видалити {path} ({error})
+@msg	{error}; {restore}; recovery files were kept at {path}	{error}. {restore}. Файли відновлення збережено тут: {path}
+@msg	couldn't discard {path} ({error})	не вдалося прибрати {path} ({error})
+@msg	Couldn't inspect {path} ({error}); its removal record was kept for retry.	Не вдалося перевірити {path} ({error}). Запис про видалення збережено для повторної спроби.
+@msg	{path} is still present but couldn't be identified as {name}; it was left alone and its removal record was kept for retry.	{path} досі існує, але не вдалося підтвердити, що це {name}. Файли залишено на місці, а запис про видалення збережено для повторної спроби.
+@msg	{name} installed: {version} ({cli})	Застосунок {name} встановлено: {version} ({cli})
+@msg	{name} installed: {version} (its command-line tool wasn't installed: {error})	Застосунок {name} встановлено: {version} (його інструмент командного рядка не встановлено: {error})
+@msg	{name} installed: {version} (this release publishes no checksum, so only its size was checked) ({cli})	Застосунок {name} встановлено: {version} (у цьому випуску немає контрольних сум, тому перевірено лише розмір) ({cli})
+@msg	{name} installed: {version} (this release publishes no checksum, so only its size was checked) (its command-line tool wasn't installed: {error})	Застосунок {name} встановлено: {version} (у цьому випуску немає контрольних сум, тому перевірено лише розмір) (його інструмент командного рядка не встановлено: {error})
+@msg	{name} updated to {version} ({cli})	Застосунок {name} оновлено до {version} ({cli})
+@msg	{name} updated to {version} (its command-line tool wasn't installed: {error})	Застосунок {name} оновлено до {version} (його інструмент командного рядка не встановлено: {error})
+@msg	{name} updated to {version} (this release publishes no checksum, so only its size was checked) ({cli})	Застосунок {name} оновлено до {version} (у цьому випуску немає контрольних сум, тому перевірено лише розмір) ({cli})
+@msg	{name} updated to {version} (this release publishes no checksum, so only its size was checked) (its command-line tool wasn't installed: {error})	Застосунок {name} оновлено до {version} (у цьому випуску немає контрольних сум, тому перевірено лише розмір) (його інструмент командного рядка не встановлено: {error})
+@msg	{name}'s download does not match the advertised version {version}.	Завантаження {name} не відповідає зазначеній версії {version}.
+@msg	{name}'s download URL filename does not match selected asset {asset}.	Назва файлу в URL завантаження {name} не відповідає вибраному файлу {asset}.

@@ -146,6 +146,21 @@ package or portable folder, the AppImage, or the `.deb`/`.rpm`) and reopens it.
 On FreeBSD, the launcher also upgrades its tarball installs to native packages when a release offers one. Other platforms keep the installed format. Every download is checked against the
 release's published SHA-256 before it is installed, and a running app is never replaced.
 
+On macOS, turn on **Settings → Updates → Install command-line tools alongside apps by default**
+to get matching tools on the next install or update, including **Update All**. This setting starts
+off. Each app's **…** menu and **Details → Manage** let you override it. Enabling a tool for an
+already-current app installs it immediately. **Install or repair command-line tool** retries the
+tool alone. Turning updates off keeps installed tools and preserves individual app choices.
+
+The launcher downloads a separate ZIP from the same release as the app and prefers a native build.
+If that release has no matching tool, the launcher reports it and leaves the previous tool in place.
+**Uninstall command-line tool…** removes only the managed tool and turns off updates for it.
+Uninstalling the app also removes its managed tool. If cleanup fails, you can retry from the app menu.
+
+Tools stay under `~/Library/Application Support/ArtCraft Launcher/cli/`. Settings shows how to add
+the shared `bin` folder to `PATH`. Portable mode and the separate Developer Builds channel do not
+install these tools.
+
 The launcher writes its log to `logs/artcraft-launcher.log` in its data folder
 (`~/.local/share/artcraft-launcher` on Linux, `~/Library/Application Support/ArtCraft Launcher`
 on macOS, `%LOCALAPPDATA%\ArtCraft Launcher` on Windows, `ArtCraftLauncherData` beside the

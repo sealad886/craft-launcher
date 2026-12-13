@@ -75,6 +75,7 @@
 	ArtCraft Launcher {version}	ArtCraft Launcher {version}
 	Only when I ask	Samo kad zatražim
 	Automatically download and install updates	Automatski preuzmi i instaliraj ažuriranja
+	To use the tools in Terminal, add this line to your shell's start-up file:	Da biste koristili alate u Terminalu, dodajte ovaj red u datoteku za pokretanje ljuske:
 	Notify me when an installed app has an update	Obavijesti me kad instalirana aplikacija ima ažuriranje
 	Include pre-releases (betas and release candidates)	Uključi probna izdanja (beta verzije i kandidate za izdanje)
 	Installing on Linux	Instalacija na Linuxu
@@ -941,3 +942,81 @@ stencilcraft	Vinyl, stencil and laser cut studio	Studio za vinil, šablone i las
 	Themes	Themes
 	Show	Show
 	Hide	Hide
+
+	Install command-line tool and keep it up to date	Instaliraj alat komandne linije i redovno ga ažuriraj
+	Install or repair command-line tool	Instaliraj ili popravi alat komandne linije
+	Install command-line tools alongside apps by default	Podrazumijevano instaliraj alate komandne linije uz aplikacije
+	Available tools are installed on the next app install or update. Change individual apps in their menus.	Dostupni alati instalirat će se pri sljedećoj instalaciji ili ažuriranju aplikacije. Postavke pojedinačnih aplikacija možete promijeniti u njihovim menijima.
+	Uninstall command-line tool…	Deinstaliraj alat komandne linije…
+	Uninstall command-line tool?	Deinstalirati alat komandne linije?
+	Only the command-line tool will be removed. Your documents and settings stay.	Uklonit će se samo alat komandne linije. Vaši dokumenti i postavke ostaju sačuvani.
+
+# CLI install/update/removal/recovery. Names, paths, versions are opaque identities; cli/error/restore/removed may contain localized nested messages.
+@msg	{name} command-line tool {version} was installed	Alat komandne linije za {name} instaliran je u verziji {version}
+@msg	{name} command-line tool was removed	Alat komandne linije za {name} je uklonjen
+@msg	{name} command-line tool couldn't be removed ({error}); its record was kept for retry.	Alat komandne linije za {name} nije uklonjen ({error}). Zapis je zadržan za ponovni pokušaj.
+@msg	{name} was removed, but its command-line tool couldn't be removed ({error}); its record was kept for retry.	Aplikacija {name} je uklonjena, ali njen alat komandne linije nije uklonjen ({error}). Zapis je zadržan za ponovni pokušaj.
+@msg	{removed}, but its removal record couldn't be saved ({error}); its record was kept for retry.	{removed}, ali zapis o uklanjanju nije sačuvan ({error}). Prethodni zapis je zadržan za ponovni pokušaj.
+@msg	Enable this app's command-line tool on macOS before installing it.	Omogućite alat komandne linije ove aplikacije na macOS-u prije instalacije.
+@msg	Check for updates before installing the command-line tool.	Provjerite ima li ažuriranja prije instalacije alata komandne linije.
+@msg	Check for updates after changing the selected version before installing the command-line tool.	Nakon promjene odabrane verzije ponovo provjerite ima li ažuriranja prije instalacije alata komandne linije.
+@msg	Install the selected app version before installing its matching command-line tool.	Instalirajte odabranu verziju aplikacije prije instalacije odgovarajućeg alata komandne linije.
+@msg	command-line tools aren't installed in portable mode	alati komandne linije ne instaliraju se u prenosivom načinu rada
+@msg	this release has no command-line tool; the installed tool stays at {version}	ovo izdanje nema alat komandne linije, pa instalirani alat ostaje na verziji {version}
+@msg	this release has no command-line tool for this platform	ovo izdanje nema alat komandne linije za ovu platformu
+@msg	command-line tool installation is only available on macOS	instalacija alata komandne linije dostupna je samo na macOS-u
+@msg	ArtCraft Launcher has no macOS signing team recorded for this app, so its command-line tool wasn't installed	ArtCraft Launcher nema evidentiran tim za potpisivanje na macOS-u za ovu aplikaciju, pa njen alat komandne linije nije instaliran
+@msg	no macOS signing team is configured for this app	za ovu aplikaciju nije podešen tim za potpisivanje na macOS-u
+@msg	no valid macOS signing team is configured, so the command-line tool wasn't installed	nije podešen važeći tim za potpisivanje na macOS-u, pa alat komandne linije nije instaliran
+@msg	{name}'s command-line tool download does not match the advertised version {version}.	Preuzeti alat komandne linije za {name} ne odgovara navedenoj verziji {version}.
+@msg	{path} already exists and wasn't made by ArtCraft Launcher, so the command-line tool wasn't installed	{path} već postoji i nije ga izradio ArtCraft Launcher, pa alat komandne linije nije instaliran
+@msg	{path} is a link, so the command-line tool wasn't installed	{path} je veza, pa alat komandne linije nije instaliran
+@msg	{path} isn't a folder, so the command-line tool wasn't installed	{path} nije mapa, pa alat komandne linije nije instaliran
+@msg	the download doesn't contain {name}	preuzeta datoteka ne sadrži {name}
+@msg	couldn't read the command-line tool's unusual path	nije moguće pročitati neuobičajenu putanju alata komandne linije
+@msg	couldn't read the command-line tool's version ({error})	nije moguće pročitati verziju alata komandne linije ({error})
+@msg	the command-line tool didn't report a recognizable version	alat komandne linije nije prijavio prepoznatljivu verziju
+@msg	the requested command-line tool version isn't valid	tražena verzija alata komandne linije nije važeća
+@msg	the command-line tool reports version {actual}, but this release requires {expected}	alat komandne linije prijavljuje verziju {actual}, a ovo izdanje zahtijeva verziju {expected}
+@msg	couldn't move the old command-line tool aside ({error})	nije moguće privremeno premjestiti prethodni alat komandne linije ({error})
+@msg	couldn't put the command-line tool in place ({error})	nije moguće postaviti alat komandne linije na odredište ({error})
+@msg	couldn't save the command-line tool's record ({error})	nije moguće sačuvati zapis o alatu komandne linije ({error})
+@msg	couldn't remove the new tool ({error})	nije moguće ukloniti novi alat ({error})
+@msg	couldn't restore the old tool ({error})	nije moguće vratiti prethodni alat ({error})
+@msg	couldn't remove the new link ({error})	nije moguće ukloniti novu vezu ({error})
+@msg	couldn't restore the old link ({error})	nije moguće vratiti prethodnu vezu ({error})
+@msg	couldn't read the command-line tool ZIP ({error})	nije moguće pročitati ZIP arhivu alata komandne linije ({error})
+@msg	the command-line tool ZIP contains duplicate paths	ZIP arhiva alata komandne linije sadrži duplikate putanja
+@msg	the command-line tool ZIP contains too many entries	ZIP arhiva alata komandne linije sadrži previše stavki
+@msg	the command-line tool ZIP exceeds the maximum unpacked size	raspakovana ZIP arhiva alata komandne linije premašuje najveću dopuštenu veličinu
+@msg	the command-line tool ZIP contains an unsafe path	ZIP arhiva alata komandne linije sadrži nesigurnu putanju
+@msg	the command-line tool ZIP contains an unsafe path, link or special file	ZIP arhiva alata komandne linije sadrži nesigurnu putanju, vezu ili posebnu datoteku
+@msg	the command-line tool ZIP has a nonempty directory entry	ZIP arhiva alata komandne linije sadrži nepraznu stavku direktorija
+@msg	the command-line tool ZIP has an unexpected unpacked size	ZIP arhiva alata komandne linije ima neočekivanu raspakovanu veličinu
+@msg	couldn't check the tool's unusual path, so it wasn't installed	neuobičajenu putanju alata nije bilo moguće provjeriti, pa alat nije instaliran
+@msg	macOS verification of the command-line tool (signature integrity) did not succeed ({error}), so it wasn't installed	provjera integriteta potpisa alata komandne linije na macOS-u nije uspjela ({error}), pa alat nije instaliran
+@msg	macOS verification of the command-line tool (developer identity) did not succeed ({error}), so it wasn't installed	provjera identiteta razvojnog programera alata komandne linije na macOS-u nije uspjela ({error}), pa alat nije instaliran
+@msg	macOS verification of the command-line tool (notarization) did not succeed ({error}), so it wasn't installed	provjera ovjere alata komandne linije na macOS-u nije uspjela ({error}), pa alat nije instaliran
+@msg	{path} already exists and doesn't point to this command-line tool, so it wasn't replaced	{path} već postoji i ne upućuje na ovaj alat komandne linije, pa nije zamijenjen
+@msg	the command-line tool's removal record doesn't match this app, so nothing was removed	zapis o uklanjanju alata komandne linije ne odgovara ovoj aplikaciji, pa ništa nije uklonjeno
+@msg	{path} isn't a real folder, so nothing was removed through it	{path} nije stvarna mapa, pa na toj putanji ništa nije uklonjeno
+@msg	couldn't inspect {path} ({error})	nije moguće pregledati {path} ({error})
+@msg	couldn't create {path} ({error})	nije moguće napraviti {path} ({error})
+@msg	couldn't create a staging folder in {path} ({error})	nije moguće napraviti privremenu mapu u {path} ({error})
+@msg	couldn't make {name} runnable ({error})	nije moguće omogućiti izvršavanje alata {name} ({error})
+@msg	couldn't link {path} ({error})	nije moguće napraviti vezu {path} ({error})
+@msg	couldn't remove {path} ({error})	nije moguće ukloniti {path} ({error})
+@msg	{error}; {restore}; recovery files were kept at {path}	{error}. {restore}. Datoteke za oporavak zadržane su na putanji {path}
+@msg	couldn't discard {path} ({error})	nije moguće odbaciti {path} ({error})
+@msg	Couldn't inspect {path} ({error}); its removal record was kept for retry.	Nije moguće pregledati {path} ({error}). Zapis o uklanjanju zadržan je za ponovni pokušaj.
+@msg	{path} is still present but couldn't be identified as {name}; it was left alone and its removal record was kept for retry.	{path} je još prisutan, ali nije moguće potvrditi da pripada aplikaciji {name}. Datoteke su ostale na mjestu i zapis o uklanjanju zadržan je za ponovni pokušaj.
+@msg	{name} installed: {version} ({cli})	{name} je instaliran: {version} ({cli})
+@msg	{name} installed: {version} (its command-line tool wasn't installed: {error})	{name} je instaliran: {version} (njegov alat komandne linije nije instaliran: {error})
+@msg	{name} installed: {version} (this release publishes no checksum, so only its size was checked) ({cli})	{name} je instaliran: {version} (ovo izdanje ne objavljuje kontrolni zbir, pa je provjerena samo veličina) ({cli})
+@msg	{name} installed: {version} (this release publishes no checksum, so only its size was checked) (its command-line tool wasn't installed: {error})	{name} je instaliran: {version} (ovo izdanje ne objavljuje kontrolni zbir, pa je provjerena samo veličina) (njegov alat komandne linije nije instaliran: {error})
+@msg	{name} updated to {version} ({cli})	{name} je ažuriran na {version} ({cli})
+@msg	{name} updated to {version} (its command-line tool wasn't installed: {error})	{name} je ažuriran na {version} (njegov alat komandne linije nije instaliran: {error})
+@msg	{name} updated to {version} (this release publishes no checksum, so only its size was checked) ({cli})	{name} je ažuriran na {version} (ovo izdanje ne objavljuje kontrolni zbir, pa je provjerena samo veličina) ({cli})
+@msg	{name} updated to {version} (this release publishes no checksum, so only its size was checked) (its command-line tool wasn't installed: {error})	{name} je ažuriran na {version} (ovo izdanje ne objavljuje kontrolni zbir, pa je provjerena samo veličina) (njegov alat komandne linije nije instaliran: {error})
+@msg	{name}'s download does not match the advertised version {version}.	Preuzimanje za {name} ne odgovara navedenoj verziji {version}.
+@msg	{name}'s download URL filename does not match selected asset {asset}.	Naziv datoteke u URL-u za preuzimanje aplikacije {name} ne odgovara odabranoj datoteci {asset}.

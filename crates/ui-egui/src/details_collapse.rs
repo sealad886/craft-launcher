@@ -68,7 +68,7 @@ impl Fold {
         let full = ui.ctx().data(|d| d.get_temp::<f32>(key)).unwrap_or(HERO_GUESS_H);
         let bar = if !crate::details_wide::mockup_layout(ui.ctx()) {
             COMPACT_BAR_H
-        } else if entry.job.is_some() || (entry.paused.is_some() && manage) {
+        } else if entry.job.is_some() || (entry.paused_download().is_some() && manage) {
             WIDE_BAR_WITH_JOB_H
         } else {
             BAR_H
@@ -204,15 +204,14 @@ impl LauncherUi {
     fn wide_bar_transfer(&mut self, ui: &mut Ui, entry: &AppEntry, status: &AppStatus) -> Option<(String, Option<f32>)> {
         let id = entry.app.id;
         let installed = status.is_installed();
-        if let Some(p) = entry.paused.filter(|_| entry.job.is_none() && self.caps.manage_apps) {
+        if let Some(p) = entry.paused_download().filter(|_| entry.job.is_none() && self.caps.manage_apps) {
             let resume = if entry.interrupted { tl!("Retry") } else { tl!("Resume") };
             if widgets::button(ui, resume, Kind::Secondary, 90.0).clicked() {
-                self.resume_app(id);
+                self.resume_paused(entry);
             }
             self.wide_bar_open(ui, entry, installed);
             if widgets::button(ui, tl!("Cancel"), Kind::Secondary, 90.0).on_hover_text(tl!("Discard download")).clicked() {
-                self.chosen_installs.remove(id);
-                self.act_command(Command::Cancel { app: id.to_string() });
+                self.discard_paused(entry);
             }
             let line = if p.total > 0 {
                 fmt(tl!("{done} of {total} downloaded"), &[("done", &widgets::human_bytes(p.done)), ("total", &widgets::human_bytes(p.total))])

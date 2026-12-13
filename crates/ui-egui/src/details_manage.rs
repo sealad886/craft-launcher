@@ -162,11 +162,12 @@ impl LauncherUi {
                 }
             }
             // Only where Install would download: an up-to-date app would be reinstalled.
-            let again =
-                self.caps.manage_apps && entry.ready && entry.paused.is_none() && matches!(status, AppStatus::Available | AppStatus::UpdateAvailable);
+            let again = self.caps.manage_apps
+                && entry.ready
+                && entry.paused_download().is_none()
+                && matches!(status, AppStatus::Available | AppStatus::UpdateAvailable);
             if again && widgets::button(ui, tl!("Download again"), Kind::Secondary, ACTION_W).clicked() {
-                self.act_command(Command::Cancel { app: id.to_string() });
-                self.install_app(id);
+                self.request_install(id, true);
             }
             // The wide header has no pin or "…" button (Jeremy's mockup, 03/12): pin and hide
             // are here instead. Narrower cards keep them in the header.
@@ -185,13 +186,21 @@ impl LauncherUi {
             }
         });
 
-        if actions.iter().any(|(action, _)| *action == InstalledAction::Uninstall) {
+        if self.caps.manage_apps {
+            self.cli_actions(ui, entry);
+        }
+
+        let uninstall = entry.app_managed || actions.iter().any(|(action, _)| *action == InstalledAction::Uninstall);
+        if self.caps.manage_apps && (uninstall || entry.cli_managed) {
             ui.add_space(20.0);
             let rule = ui.available_rect_before_wrap();
             ui.painter().hline(rule.x_range(), rule.top() + 0.5, t.hairline());
             ui.add_space(20.0);
-            if widgets::button(ui, tl!("Uninstall…"), Kind::Danger, ACTION_W).clicked() {
+            if uninstall && widgets::button(ui, tl!("Uninstall…"), Kind::Danger, ACTION_W).clicked() {
                 self.run_installed(InstalledAction::Uninstall, id);
+            }
+            if entry.cli_managed && widgets::button(ui, tl!("Uninstall command-line tool…"), Kind::Danger, 0.0).clicked() {
+                self.dialog = Some(Dialog::ConfirmUninstallCli(id.to_string()));
             }
         }
     }

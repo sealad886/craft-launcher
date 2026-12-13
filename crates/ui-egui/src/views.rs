@@ -1227,7 +1227,7 @@ impl LauncherUi {
         // As for the "…" button: no menu while a download runs or waits. A card without details
         // has nothing else to open, so for that time it is no button: it takes no click and no
         // focus, and nothing announces an action that would do nothing.
-        let menu = entry.job.is_none() && entry.paused.is_none();
+        let menu = entry.job.is_none() && entry.paused_download().is_none();
         let acts = has_details || menu;
         let open = ui.interact(rect, ui.scope_id().with(("card-open", id)), if acts { Sense::click() } else { Sense::hover() });
         let focused = open.has_focus();
@@ -1325,7 +1325,7 @@ impl LauncherUi {
                 crate::card_parts::version_note(ui, tl!("Available Version"), &latest, t.app_ink(app), t.muted);
             });
         }
-        let transfer = entry.job.is_some() || entry.paused.is_some();
+        let transfer = entry.job.is_some() || entry.paused_download().is_some();
         if !transfer {
             let menu_size = 32.0;
             let slot = Rect::from_min_size(content.right_top() + vec2(-menu_size, 11.0), egui::Vec2::splat(menu_size));
@@ -1409,7 +1409,7 @@ impl LauncherUi {
 
     fn card_size(&self, entry: &AppEntry, status: &AppStatus) -> Option<(String, String)> {
         (entry.job.is_none()
-            && entry.paused.is_none()
+            && entry.paused_download().is_none()
             && matches!(self.primary_action(entry, status), Primary::Install | Primary::Update(_) | Primary::Download(_)))
         .then(|| {
             let sizes = self.download_sizes(entry);
@@ -1521,7 +1521,7 @@ impl LauncherUi {
                                 let status = entry.status(self.platform, self.caps.manage_apps);
                                 let action = self.primary_action(&entry, &status);
                                 let regular = entry.job.is_none()
-                                    && entry.paused.is_none()
+                                    && entry.paused_download().is_none()
                                     && matches!(action, Primary::Open | Primary::Install | Primary::Update(_) | Primary::Unavailable(_));
                                 body.row(row_height, |mut row| {
                                     row.col(|ui| {
@@ -1995,11 +1995,10 @@ impl LauncherUi {
     /// button shows instead.
     fn paused_actions(&mut self, ui: &mut Ui, entry: &AppEntry, status: &AppStatus, width: f32, links_in_menu: bool, allow_reorder: bool) -> bool {
         let gap = ui.spacing().item_spacing.x;
-        let Some(p) = entry.paused else { return false };
+        let Some(p) = entry.paused_download() else { return false };
         if !self.caps.manage_apps {
             return false;
         }
-        let id = entry.app.id;
         let pct = if p.total > 0 { format!(" · {:.0}%", p.done as f32 / p.total as f32 * 100.0) } else { String::new() };
         // Resume, discard, pin toggle (unless hidden), and the menu. The reorder grip — if any —
         // was already drawn and subtracted by `actions_in`; do not reserve or draw it again.
@@ -2020,11 +2019,10 @@ impl LauncherUi {
             fmt(tl!("{done} downloaded"), &[("done", &widgets::human_bytes(p.done))])
         };
         if resp.on_hover_text(tip).clicked() {
-            self.resume_app(id);
+            self.resume_paused(entry);
         }
         if widgets::glyph_button(ui, widgets::Glyph::Close, tl!("Discard download")).clicked() {
-            self.chosen_installs.remove(id);
-            self.act_command(Command::Cancel { app: id.to_string() });
+            self.discard_paused(entry);
         }
         if show_pin {
             self.pin_toggle_button(ui, entry);
@@ -2176,7 +2174,7 @@ impl LauncherUi {
 
     /// The card's "…" menu. Backend commands are queued at the action boundary; dialog, settings and
     /// external-link actions happen inline. "Download again" appears
-    /// only for a kept download in a ready available/update state and cancels before installing;
+    /// only for a kept download in a ready available/update state;
     /// `links` adds the website/repository/releases rows, which the details drawer omits because it
     /// shows them as buttons.
     fn menu(&mut self, ui: &mut Ui, entry: &AppEntry, status: &AppStatus, links: bool, allow_reorder: bool) {
@@ -2207,14 +2205,29 @@ impl LauncherUi {
             self.menu_pin(ui, entry, &id, allow_reorder);
             // Only where Install would download: an up-to-date app would be reinstalled.
             let can_download_again =
-                manage && entry.ready && entry.paused.is_none() && matches!(status, AppStatus::Available | AppStatus::UpdateAvailable);
+                manage && entry.ready && entry.paused_download().is_none() && matches!(status, AppStatus::Available | AppStatus::UpdateAvailable);
             if can_download_again && ui.button(tl!("Download again")).clicked() {
-                self.act_command(Command::Cancel { app: id.clone() });
-                self.install_app(&id);
+                self.request_install(&id, true);
+                ui.close();
+            }
+            if manage && self.cli_actions(ui, entry) {
                 ui.close();
             }
             if installed {
                 self.menu_installed(ui, entry, status);
+            } else if manage && entry.app_managed {
+                widgets::menu_separator(ui);
+                if ui.button(RichText::new(tl!("Uninstall…")).color(Tokens::get(ui.ctx()).bad)).clicked() {
+                    self.dialog = Some(Dialog::ConfirmUninstall(id.clone()));
+                    ui.close();
+                }
+            }
+            if manage && entry.cli_managed {
+                widgets::menu_separator(ui);
+                if ui.button(RichText::new(tl!("Uninstall command-line tool…")).color(Tokens::get(ui.ctx()).bad)).clicked() {
+                    self.dialog = Some(Dialog::ConfirmUninstallCli(id.clone()));
+                    ui.close();
+                }
             }
             if !manage {
                 self.menu_downloads(ui, entry);
@@ -2234,6 +2247,28 @@ impl LauncherUi {
             }
             self.menu_hide(ui, entry, &id);
         }
+    }
+
+    /// Shared by the app's menu and the wide details card's Manage tab.
+    pub(crate) fn cli_actions(&mut self, ui: &mut Ui, entry: &AppEntry) -> bool {
+        let id = entry.app.id;
+        let mut enabled = self.settings.cli_enabled(id);
+        let available = entry.has_cli(self.platform);
+        if !self.platform.is_some_and(|p| p.os == artcraft_launcher_core::Os::MacOs) || (!available && !enabled) {
+            return false;
+        }
+        if ui.checkbox(&mut enabled, tl!("Install command-line tool and keep it up to date")).changed() {
+            self.settings.set_cli_enabled(id, enabled);
+            if enabled && entry.can_install_cli(self.platform) {
+                self.act_command(Command::InstallCli { app: id.to_string() });
+            }
+            return true;
+        }
+        if enabled && entry.can_install_cli(self.platform) && ui.button(tl!("Install or repair command-line tool")).clicked() {
+            self.act_command(Command::InstallCli { app: id.to_string() });
+            return true;
+        }
+        false
     }
 
     /// Pin — or unpin — the app at the top of the list. Hidden apps are not offered Pin to top

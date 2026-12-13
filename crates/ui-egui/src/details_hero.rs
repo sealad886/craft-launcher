@@ -59,7 +59,7 @@ impl LauncherUi {
             widgets::wordmark(&mut text, entry.app, 24.0);
             text.label(tr_ctx(current(), entry.app.id, entry.app.tagline));
             text.small(crate::i18n::fmt(tl!("by {name}"), &[("name", entry.app.publisher)]));
-            if entry.job.is_none() && entry.paused.is_none() {
+            if entry.job.is_none() && entry.paused_download().is_none() {
                 // Plain buttons from the right, 10 px apart, with no pin or ⋯ (they are in Manage).
                 let action = action.with_min_x(identity.left() + 200.0);
                 let mut actions = ui.new_child(egui::UiBuilder::new().max_rect(action).layout(egui::Layout::right_to_left(egui::Align::Center)));

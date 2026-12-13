@@ -5,8 +5,9 @@
 //! The card beside the page shows only what the launcher's published releases say. It is left
 //! out when the running version's release is not known, so nothing is invented.
 
+use artcraft_launcher_core::Os;
 use artcraft_launcher_core::catalog::{LAUNCHER, LAUNCHER_ID};
-use artcraft_launcher_core::protocol::Command;
+use artcraft_launcher_core::protocol::{Command, MAC_CLI_PATH_LINE};
 use egui::{RichText, Ui};
 
 use crate::app::LauncherUi;
@@ -89,6 +90,24 @@ impl LauncherUi {
                 self.settings.simultaneous_downloads = at_once;
             }
         });
+
+        if self.caps.manage_apps && self.platform.is_some_and(|p| p.os == Os::MacOs) {
+            ui.add_space(14.0);
+            rows_card(ui, |ui| {
+                switch_row(
+                    ui,
+                    &mut self.settings.cli_default,
+                    tl!("Install command-line tools alongside apps by default"),
+                    tl!("Available tools are installed on the next app install or update. Change individual apps in their menus."),
+                );
+                if self.settings.cli_default || !self.settings.cli_apps.is_empty() || self.entries.iter().any(|entry| entry.cli_managed) {
+                    ui.add_space(10.0);
+                    ui.label(tl!("To use the tools in Terminal, add this line to your shell's start-up file:"));
+                    ui.add(egui::Label::new(RichText::new(MAC_CLI_PATH_LINE).monospace()).wrap().selectable(true));
+                    ui.add_space(10.0);
+                }
+            });
+        }
 
         group_heading(ui, tl!("Release channel"));
         rows_card(ui, |ui| {

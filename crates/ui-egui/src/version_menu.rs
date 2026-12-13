@@ -184,7 +184,7 @@ impl LauncherUi {
         let installed =
             entry.and_then(|e| e.installed.as_ref()).and_then(|i| i.version.as_ref()).is_some_and(|have| Some(have) == release.version.as_ref());
         // Install is for a copy this launcher manages, with nothing else running for the app.
-        let offer = self.caps.manage_apps && !installed && entry.is_some_and(|e| e.job.is_none() && e.paused.is_none());
+        let offer = self.caps.manage_apps && !installed && entry.is_some_and(|e| e.job.is_none() && e.paused_download().is_none());
         Row {
             name: if is_latest { crate::fmt(tl!("{version} (latest release)"), &[("version", &text)]) } else { text.clone() },
             text,

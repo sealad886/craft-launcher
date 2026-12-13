@@ -34,6 +34,7 @@ dirs = "6"
 getrandom = "0.3"
 tempfile = "3"
 sha2 = "0.10"
+zip = { version = "9", default-features = false, features = ["deflate"] }
 # HTTPS over rustls, with the OS verifying certificates (rustls-platform-verifier). No bundled
 # root list: webpki-roots and webpki-root-certs are CDLA-licensed.
 ureq = { version = "3.5", default-features = false, features = ["rustls-no-provider", "_ring", "gzip", "platform-verifier"] }
@@ -41,10 +42,6 @@ ureq = { version = "3.5", default-features = false, features = ["rustls-no-provi
 [dev-dependencies]
 # The tests' fake server answers with real gzip streams (Reply::Gzipped), on every platform.
 flate2 = "1"
-
-# Existing ZIP reader, also needed for the dedicated macOS nightly bundle. No revision change.
-[target.'cfg(any(target_os = "windows", target_os = "macos"))'.dependencies]
-zip = { version = "9", default-features = false, features = ["deflate"] }
 
 [target.'cfg(unix)'.dependencies]
 # Held-directory operations for Nightly only; this exact package is already locked transitively.
