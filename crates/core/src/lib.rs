@@ -9,6 +9,7 @@
 pub mod ai_connections;
 pub mod args;
 pub mod catalog;
+mod catalog_inputs;
 pub mod details;
 pub mod distro;
 pub mod download_counts;

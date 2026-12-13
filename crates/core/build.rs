@@ -11,6 +11,9 @@ use ed25519_dalek::{Signature, VerifyingKey, pkcs8::DecodePublicKey};
 use serde::Deserialize;
 use sha2::{Digest as _, Sha256};
 
+#[path = "src/catalog_inputs.rs"]
+mod catalog_inputs;
+
 const CATALOG_URL: &str = "https://getartcraft.com/launcher-catalog.toml";
 const SIGNATURE_URL: &str = "https://getartcraft.com/launcher-catalog.toml.sig";
 const PUBLIC_KEY_PEM: &str = include_str!("assets/launcher-catalog-public-key.pem");
@@ -216,6 +219,7 @@ fn load_verified_icon(agent: &ureq::Agent, cache: &Path, app: &App) -> Result<Ve
 
 fn main() -> Result<(), Box<dyn Error>> {
     println!("cargo:rerun-if-changed=assets/launcher-catalog-public-key.pem");
+    println!("cargo:rerun-if-changed=src/catalog_inputs.rs");
     println!("cargo:rerun-if-env-changed=ARTCRAFT_CATALOG_DIR");
     println!("cargo:rerun-if-env-changed=ARTCRAFT_CATALOG_CACHE_DIR");
     // The override directory's catalog, signature and icons can change under an unchanged value.
@@ -233,6 +237,9 @@ fn main() -> Result<(), Box<dyn Error>> {
     let (catalog_bytes, sig_bytes) = load_verified_catalog(&agent, &cache, &key)?;
     let catalog_text = std::str::from_utf8(&catalog_bytes)?;
     let manifest: Manifest = toml::from_str(catalog_text)?;
+    if manifest.apps.iter().any(|app| !catalog_inputs::valid_icon_key(&app.id, &app.icon_sha256)) {
+        return Err("invalid catalog app ID or icon digest".into());
+    }
 
     fs::write(out.join("catalog.toml"), &catalog_bytes)?;
     fs::write(out.join("catalog.toml.sig"), &sig_bytes)?;
@@ -257,7 +264,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         let icon_bytes = load_verified_icon(&agent, &cache, app)?;
         let icon_file = format!("{}.png", app.id);
         fs::write(out_icons.join(&icon_file), &icon_bytes)?;
-        writeln!(icons, "        {:?} => include_bytes!(concat!(env!(\"OUT_DIR\"), \"/app-icons/{icon_file}\")),", app.id)?;
+        writeln!(icons, "        {:?} => include_bytes!(concat!(env!(\"OUT_DIR\"), \"/app-icons/\", {icon_file:?})),", app.id)?;
 
         writeln!(
             apps,

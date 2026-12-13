@@ -299,13 +299,10 @@ pub(crate) fn check_signature(bytes: &[u8], signature: &[u8], max_bytes: usize, 
 }
 
 fn valid_record(r: &Record) -> bool {
-    if !identifier(&r.id)
-        || r.id.as_bytes().first().is_none_or(|c| !c.is_ascii_lowercase())
-        || r.id == "artcraft-launcher"
+    if !crate::catalog_inputs::valid_icon_key(&r.id, &r.icon_sha256)
         || r.name.is_empty()
         || r.name.len() > 128
         || r.name.chars().any(char::is_control)
-        || !r.id.bytes().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-')
         || r.name.contains(['/', '\\'])
         || !matches!(r.kind.as_str(), "official" | "community")
     {
@@ -356,10 +353,7 @@ fn valid_record(r: &Record) -> bool {
     if r.site.as_ref().is_some_and(|s| !s.starts_with("https://") || s.chars().any(char::is_control)) {
         return false;
     }
-    if r.icon_sha256.len() != 64
-        || !r.icon_sha256.bytes().all(|c| c.is_ascii_hexdigit())
-        || r.icon_url != format!("https://getartcraft.com/launcher-app-icons/{}-{}.png", r.id, r.icon_sha256)
-    {
+    if r.icon_url != format!("https://getartcraft.com/launcher-app-icons/{}-{}.png", r.id, r.icon_sha256) {
         return false;
     }
     match (r.nightly_icon_url.as_deref(), r.nightly_icon_sha256.as_deref()) {
