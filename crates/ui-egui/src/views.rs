@@ -2012,7 +2012,12 @@ impl LauncherUi {
             w if w < 220.0 => format!("{}{pct}", tl!("Resume")),
             _ => format!("{}{pct}", tl!("Resume download")),
         };
-        let resp = widgets::button(ui, &label, Kind::Primary, resume_w);
+        let resp = if let Some((full, short)) = entry.cli_resume_labels() {
+            let text = fitted(ui, full, &[short], resume_w);
+            ui.add_enabled_ui(self.companion_cli_available(), |ui| widgets::labelled_button(ui, text, full, Kind::Primary, resume_w)).inner
+        } else {
+            widgets::button(ui, &label, Kind::Primary, resume_w)
+        };
         let tip = if p.total > 0 {
             fmt(tl!("{done} of {total} downloaded"), &[("done", &widgets::human_bytes(p.done)), ("total", &widgets::human_bytes(p.total))])
         } else {
@@ -2021,7 +2026,8 @@ impl LauncherUi {
         if resp.on_hover_text(tip).clicked() {
             self.resume_paused(entry);
         }
-        if widgets::glyph_button(ui, widgets::Glyph::Close, tl!("Discard download")).clicked() {
+        let discard = if entry.cli_paused.is_some() { tl!("Discard CLI download") } else { tl!("Discard download") };
+        if widgets::glyph_button(ui, widgets::Glyph::Close, discard).clicked() {
             self.discard_paused(entry);
         }
         if show_pin {
@@ -2215,14 +2221,14 @@ impl LauncherUi {
             }
             if installed {
                 self.menu_installed(ui, entry, status);
-            } else if manage && entry.app_managed {
+            } else if manage && entry.app_managed && entry.job.is_none() {
                 widgets::menu_separator(ui);
                 if ui.button(RichText::new(tl!("Uninstall…")).color(Tokens::get(ui.ctx()).bad)).clicked() {
                     self.dialog = Some(Dialog::ConfirmUninstall(id.clone()));
                     ui.close();
                 }
             }
-            if manage && entry.cli_managed {
+            if manage && entry.cli_managed && entry.job.is_none() {
                 widgets::menu_separator(ui);
                 if ui.button(RichText::new(tl!("Uninstall command-line tool…")).color(Tokens::get(ui.ctx()).bad)).clicked() {
                     self.dialog = Some(Dialog::ConfirmUninstallCli(id.clone()));
@@ -2251,10 +2257,12 @@ impl LauncherUi {
 
     /// Shared by the app's menu and the wide details card's Manage tab.
     pub(crate) fn cli_actions(&mut self, ui: &mut Ui, entry: &AppEntry) -> bool {
+        if !self.companion_cli_available() {
+            return false;
+        }
         let id = entry.app.id;
         let mut enabled = self.settings.cli_enabled(id);
-        let available = entry.has_cli(self.platform);
-        if !self.platform.is_some_and(|p| p.os == artcraft_launcher_core::Os::MacOs) || (!available && !enabled) {
+        if !enabled && !entry.has_cli(self.platform) {
             return false;
         }
         if ui.checkbox(&mut enabled, tl!("Install command-line tool and keep it up to date")).changed() {

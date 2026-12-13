@@ -1046,3 +1046,12 @@ stencilcraft	Vinyl, stencil and laser cut studio	ვინილის, ტრ�
 @msg	{name} updated to {version} (this release publishes no checksum, so only its size was checked) (its command-line tool wasn't installed: {error})	{name} განახლდა ვერსიამდე {version} (ეს გამოშვება საკონტროლო ჯამს არ აქვეყნებს, ამიტომ მხოლოდ ზომა შემოწმდა) (მისი ბრძანების ხაზის ხელსაწყო არ დაყენდა: {error})
 @msg	{name}'s download does not match the advertised version {version}.	{name}-ის ჩამოტვირთვა გამოცხადებულ {version} ვერსიას არ შეესაბამება.
 @msg	{name}'s download URL filename does not match selected asset {asset}.	{name}-ის ჩამოტვირთვის URL-ის ფაილის სახელი არჩეულ {asset} ფაილს არ შეესაბამება.
+	Resume CLI	Resume CLI
+	Resume CLI download	Resume CLI download
+	Retry CLI	Retry CLI
+	Retry CLI download	Retry CLI download
+	Discard CLI download	Discard CLI download
+	The command-line tool will also be removed.	The command-line tool will also be removed.
+	Wait for the current operation to finish before uninstalling.	Wait for the current operation to finish before uninstalling.
+@msg	Wait for the current operation to finish before managing the command-line tool.	Wait for the current operation to finish before managing the command-line tool.
+@msg	ArtCraft Launcher couldn't verify that it installed the folder at {path}. Move the folder aside, then retry.	ArtCraft Launcher couldn't verify that it installed the folder at {path}. Move the folder aside, then retry.

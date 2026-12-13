@@ -1006,3 +1006,12 @@ stencilcraft	Vinyl, stencil and laser cut studio	卡典西德、模板與雷射�
 @msg	{name} updated to {version} (this release publishes no checksum, so only its size was checked) (its command-line tool wasn't installed: {error})	{name} 已更新至 {version}（此版本未公布檢查碼，因此僅核對檔案大小） (其命令列工具未安裝：{error})
 @msg	{name}'s download does not match the advertised version {version}.	{name} 的下載內容與公布的 {version} 版本不符。
 @msg	{name}'s download URL filename does not match selected asset {asset}.	{name} 的下載 URL 檔名與所選資源 {asset} 不符。
+	Resume CLI	Resume CLI
+	Resume CLI download	Resume CLI download
+	Retry CLI	Retry CLI
+	Retry CLI download	Retry CLI download
+	Discard CLI download	Discard CLI download
+	The command-line tool will also be removed.	The command-line tool will also be removed.
+	Wait for the current operation to finish before uninstalling.	Wait for the current operation to finish before uninstalling.
+@msg	Wait for the current operation to finish before managing the command-line tool.	Wait for the current operation to finish before managing the command-line tool.
+@msg	ArtCraft Launcher couldn't verify that it installed the folder at {path}. Move the folder aside, then retry.	ArtCraft Launcher couldn't verify that it installed the folder at {path}. Move the folder aside, then retry.

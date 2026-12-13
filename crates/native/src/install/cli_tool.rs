@@ -10,7 +10,8 @@
 //! The tool must be signed by the app's own Developer ID team and notarized, the checks the app
 //! itself passes (`macos_verify`) apart from the Gatekeeper assessment, which only judges apps.
 
-use std::io::Read;
+use std::fs::{File, Metadata};
+use std::io::{Read, Write};
 use std::path::{Component, Path, PathBuf};
 use std::time::Duration;
 
@@ -20,12 +21,13 @@ use artcraft_launcher_core::release::{Asset, Release};
 use artcraft_launcher_core::{CraftApp, version};
 
 use super::{Job, bind_download_url, download};
-use crate::manifest::CliRecord;
+use crate::manifest::{CliFolderIdentity, CliRecord};
 use crate::paths::Paths;
 use crate::process::RunOutput;
 
 const CODESIGN: &str = "/usr/bin/codesign";
 const TIMEOUT: Duration = Duration::from_secs(120);
+const STAGING_PREFIX: &str = ".artcraft-launcher-";
 
 /// Runs a system tool (`process::run_with_output`; a fake in tests).
 pub(crate) type Run<'a> = &'a mut dyn FnMut(&str, &[&str], Duration) -> Result<RunOutput, String>;
@@ -42,8 +44,7 @@ pub(crate) fn binary_name(app: &CraftApp) -> String {
 }
 
 /// Downloads, checks and installs the tool of `release` for `app`.
-/// `existing` is the record of the tool the launcher installed earlier, if any: it alone says the
-/// folder and link at the destination are the launcher's to replace.
+/// `existing` identifies the tool the launcher installed earlier, if any.
 pub(crate) fn install(
     app: &CraftApp,
     release: &Release,
@@ -55,6 +56,7 @@ pub(crate) fn install(
 ) -> Result<CliRecord, String> {
     app.mac_team.ok_or("ArtCraft Launcher has no macOS signing team recorded for this app, so its command-line tool wasn't installed")?;
     bind(app, release, asset)?;
+    recover(job.paths, app, existing, true)?;
     // Before the download: nothing here is worth fetching if the destination isn't ours to replace.
     ensure_ours(job.paths, app, existing)?;
     let (file, _) = {
@@ -81,32 +83,57 @@ fn bind(app: &CraftApp, release: &Release, asset: &Asset) -> Result<(), String> 
     bind_download_url(app, release, asset)
 }
 
-/// Whether the folder and the link the tool would go to are free or the launcher's own: a folder
-/// is the launcher's when `existing` names it, a link when it points at the expected tool. Anything else is a user's, and is left alone.
-fn ensure_ours(paths: &Paths, app: &CraftApp, existing: Option<&CliRecord>) -> Result<(), String> {
-    let conflict =
-        |path: &Path| format!("{} already exists and wasn't made by ArtCraft Launcher, so the command-line tool wasn't installed", path.display());
+fn inspect(path: &Path) -> Result<Option<Metadata>, String> {
+    match std::fs::symlink_metadata(path) {
+        Ok(meta) => Ok(Some(meta)),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(format!("couldn't inspect {} ({e})", path.display())),
+    }
+}
+
+fn inspect_folder(path: &Path) -> Result<Option<CliFolderIdentity>, String> {
+    inspect(path)?
+        .map(|meta| {
+            if !meta.is_dir() {
+                return Err(format!("{} isn't a real folder", path.display()));
+            }
+            CliFolderIdentity::from_metadata(&meta).map_err(|e| format!("couldn't identify {} ({e})", path.display()))
+        })
+        .transpose()
+}
+
+fn ensure_cli_dirs(paths: &Paths, installing: bool) -> Result<(), String> {
     // A link in place of either folder would lead the install (staging, the swap, the new link) out of them.
     for dir in [paths.cli(), paths.cli_bin()] {
-        match std::fs::symlink_metadata(&dir) {
-            Ok(m) if m.file_type().is_symlink() => return Err(format!("{} is a link, so the command-line tool wasn't installed", dir.display())),
-            Ok(m) if !m.is_dir() => return Err(format!("{} isn't a folder, so the command-line tool wasn't installed", dir.display())),
-            Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(format!("couldn't inspect {} ({e})", dir.display())),
+        match inspect(&dir)? {
+            Some(m) if !m.is_dir() && !installing => return Err(format!("{} isn't a real folder, so nothing was removed through it", dir.display())),
+            Some(m) if m.file_type().is_symlink() => return Err(format!("{} is a link, so the command-line tool wasn't installed", dir.display())),
+            Some(m) if !m.is_dir() => return Err(format!("{} isn't a folder, so the command-line tool wasn't installed", dir.display())),
             _ => {}
         }
     }
+    Ok(())
+}
+
+fn folder_conflict(path: &Path) -> String {
+    format!("ArtCraft Launcher couldn't verify that it installed the folder at {}. Move the folder aside, then retry.", path.display())
+}
+
+/// A folder is replaceable when its identity still matches the install record. A link must point
+/// to the expected command. Anything else is left alone.
+fn ensure_ours(paths: &Paths, app: &CraftApp, existing: Option<&CliRecord>) -> Result<Option<CliFolderIdentity>, String> {
+    ensure_cli_dirs(paths, true)?;
     let folder = paths.cli().join(app.id);
-    match std::fs::symlink_metadata(&folder) {
-        Ok(meta) if !meta.is_dir() || !existing.is_some_and(|record| record.folder == folder) => return Err(conflict(&folder)),
-        Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(format!("couldn't inspect {} ({e})", folder.display())),
-        _ => {}
+    let identity = inspect_folder(&folder)?;
+    if identity.is_some() && !existing.is_some_and(|record| record.folder == folder && record.folder_identity == identity) {
+        return Err(folder_conflict(&folder));
     }
     let name = binary_name(app);
     let link = paths.cli_bin().join(&name);
     if link_is_ours(&link, &folder.join(name)) == Some(false) {
-        return Err(conflict(&link));
+        return Err(format!("{} already exists and wasn't made by ArtCraft Launcher, so the command-line tool wasn't installed", link.display()));
     }
-    Ok(())
+    Ok(identity)
 }
 
 /// Only the exact command target belongs to this app. A missing link can be created.
@@ -132,12 +159,13 @@ pub(super) fn place(
 ) -> Result<CliRecord, String> {
     let team = app.mac_team.ok_or("no macOS signing team is configured for this app")?;
     // First of all: staging is created inside `cli`, so a link there must be found before it is.
+    recover(paths, app, existing, true)?;
     ensure_ours(paths, app, existing)?;
     let root = paths.cli();
     std::fs::create_dir_all(&root).map_err(|e| format!("couldn't create {} ({e})", root.display()))?;
     // A folder of our own: a predictable name there may be the user's.
     let staging = tempfile::Builder::new()
-        .prefix(".artcraft-launcher-")
+        .prefix(STAGING_PREFIX)
         .tempdir_in(&root)
         .map_err(|e| format!("couldn't create a staging folder in {} ({e})", root.display()))?;
     let unpacked = staging.path().join("unpacked");
@@ -160,60 +188,207 @@ pub(super) fn place(
     if !output.success {
         return Err(format!("couldn't read the command-line tool's version ({})", output.status));
     }
-    let actual = crate::detect::parse_cli_version(&output.stdout, app).ok_or("the command-line tool didn't report a recognizable version")?;
+    let actual = crate::detect::named_cli_version(&output.stdout, app).ok_or("the command-line tool didn't report a recognizable version")?;
     let expected = version::parse(version).ok_or("the requested command-line tool version isn't valid")?;
     if actual != expected {
         return Err(format!("the command-line tool reports version {actual}, but this release requires {expected}"));
     }
     // Checked again here, and before the swap: the link must be settled while the old tool is still there.
-    ensure_ours(paths, app, existing)?;
+    let old = ensure_ours(paths, app, existing)?;
     let folder = root.join(app.id);
     let link_path = paths.cli_bin().join(&name);
-    let old_link = std::fs::read_link(&link_path).ok();
-    let backup = staging.path().join("old");
-    let had_old = std::fs::symlink_metadata(&folder).is_ok();
-    if had_old {
-        std::fs::rename(&folder, &backup).map_err(|e| format!("couldn't move the old command-line tool aside ({e})"))?;
-    }
-    let record = CliRecord { version: version.to_string(), folder: folder.clone(), link: link_path.clone(), installed_at: crate::now() };
-    let mut placed = false;
+    let record = CliRecord {
+        version: version.to_string(),
+        folder: folder.clone(),
+        link: link_path.clone(),
+        installed_at: crate::now(),
+        folder_identity: Some(require_folder(&top)?),
+    };
+    let swap = Swap {
+        stage: staging.path().to_path_buf(),
+        stage_identity: require_folder(staging.path())?,
+        old,
+        had_link: link_is_ours(&link_path, &folder.join(&name)) == Some(true),
+        next: record,
+    };
+    let pending = pending_path(paths, app);
+    let journal = swap.publish(&pending)?;
+    // After publication, only recovery may delete staging, including during an unwind.
+    let _ = staging.keep();
     let result = (|| {
-        std::fs::rename(&top, &folder).map_err(|e| format!("couldn't put the command-line tool in place ({e})"))?;
-        placed = true;
+        if let Some(old) = &swap.old {
+            move_folder(&folder, &swap.stage.join("old"), old)?;
+        }
+        move_folder(&top, &folder, swap.next_identity()?)?;
         link(paths, &name, &folder.join(&name))?;
-        persist(&record).map_err(|e| format!("couldn't save the command-line tool's record ({e})"))
+        persist(&swap.next).map_err(|e| format!("couldn't save the command-line tool's record ({e})"))
     })();
     if let Err(error) = result {
-        let rollback = (|| -> Result<(), String> {
-            if placed {
-                std::fs::remove_dir_all(&folder).map_err(|e| format!("couldn't remove the new tool ({e})"))?;
-            }
-            if had_old {
-                std::fs::rename(&backup, &folder).map_err(|e| format!("couldn't restore the old tool ({e})"))?;
-            }
-            match old_link {
-                Some(target) => {
-                    if std::fs::read_link(&link_path).ok().as_ref() != Some(&target) {
-                        if std::fs::read_link(&link_path).is_ok_and(|to| to == folder.join(&name)) {
-                            std::fs::remove_file(&link_path).map_err(|e| format!("couldn't remove the new link ({e})"))?;
-                        }
-                        std::os::unix::fs::symlink(target, &link_path).map_err(|e| format!("couldn't restore the old link ({e})"))?;
-                    }
-                }
-                None if std::fs::read_link(&link_path).is_ok_and(|to| to == folder.join(&name)) => {
-                    std::fs::remove_file(&link_path).map_err(|e| format!("couldn't remove the new link ({e})"))?;
-                }
-                None => {}
-            }
-            Ok(())
-        })();
-        if let Err(restore) = rollback {
-            let saved = staging.keep();
-            return Err(format!("{error}; {restore}; recovery files were kept at {}", saved.display()));
+        if let Err(restore) = swap.finish(paths, app, existing, &pending, &journal) {
+            return Err(format!("{error}; {restore}; recovery files were kept at {}", swap.stage.display()));
         }
         return Err(error);
     }
-    Ok(record)
+    if let Err(error) = swap.finish(paths, app, Some(&swap.next), &pending, &journal) {
+        log::warn!("couldn't clean up the command-line tool's completed installation: {error}");
+    }
+    Ok(swap.next)
+}
+
+fn require_folder(path: &Path) -> Result<CliFolderIdentity, String> {
+    inspect_folder(path)?.ok_or_else(|| format!("{} is missing", path.display()))
+}
+
+fn move_folder(from: &Path, to: &Path, expected: &CliFolderIdentity) -> Result<(), String> {
+    if &require_folder(from)? != expected {
+        return Err(folder_conflict(from));
+    }
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
+    let moved = rustix::fs::renameat_with(rustix::fs::CWD, from, rustix::fs::CWD, to, rustix::fs::RenameFlags::NOREPLACE);
+    #[cfg(not(any(target_os = "macos", target_os = "linux")))]
+    let moved = {
+        if inspect(to)?.is_some() {
+            return Err(folder_conflict(to));
+        }
+        std::fs::rename(from, to)
+    };
+    moved.map_err(|e| format!("couldn't move {} to {} ({e})", from.display(), to.display()))?;
+    if &require_folder(to)? != expected {
+        return Err(folder_conflict(to));
+    }
+    Ok(())
+}
+
+#[derive(serde::Deserialize, serde::Serialize)]
+struct Swap {
+    stage: PathBuf,
+    stage_identity: CliFolderIdentity,
+    old: Option<CliFolderIdentity>,
+    had_link: bool,
+    next: CliRecord,
+}
+
+fn pending_path(paths: &Paths, app: &CraftApp) -> PathBuf {
+    paths.cli().join(format!("{STAGING_PREFIX}{}.pending.json", app.id))
+}
+
+impl Swap {
+    fn publish(&self, path: &Path) -> Result<File, String> {
+        let mut file = tempfile::NamedTempFile::new_in(&self.stage).map_err(|e| e.to_string())?;
+        serde_json::to_writer(&mut file, self).map_err(|e| e.to_string())?;
+        file.flush().map_err(|e| e.to_string())?;
+        file.as_file().try_lock().map_err(|e| e.to_string())?;
+        file.as_file().sync_all().map_err(|e| e.to_string())?;
+        file.persist_noclobber(path).map_err(|e| format!("couldn't save recovery information at {} ({e})", path.display()))
+    }
+
+    fn next_identity(&self) -> Result<&CliFolderIdentity, String> {
+        self.next.folder_identity.as_ref().ok_or_else(|| "the command-line tool's recovery record is incomplete".into())
+    }
+
+    fn finish(&self, paths: &Paths, app: &CraftApp, existing: Option<&CliRecord>, pending: &Path, journal: &File) -> Result<(), String> {
+        ensure_cli_dirs(paths, false)?;
+        let name = binary_name(app);
+        if self.stage.parent() != Some(paths.cli().as_path())
+            || !self.stage.file_name().and_then(|name| name.to_str()).is_some_and(|name| name.starts_with(STAGING_PREFIX))
+            || self.next.folder != paths.cli().join(app.id)
+            || self.next.link != paths.cli_bin().join(&name)
+        {
+            return Err("the command-line tool's recovery record doesn't match this app".into());
+        }
+        let stage = inspect_folder(&self.stage)?;
+        if stage.as_ref().is_some_and(|id| id != &self.stage_identity) {
+            return Err(folder_conflict(&self.stage));
+        }
+        let backup = self.stage.join("old");
+        let saved = inspect_folder(&backup)?;
+        if saved.is_some() && saved != self.old {
+            return Err(folder_conflict(&backup));
+        }
+        let current = inspect_folder(&self.next.folder)?;
+        let next = self.next_identity()?;
+        if existing == Some(&self.next) {
+            if current.as_ref() != Some(next) {
+                return Err(folder_conflict(&self.next.folder));
+            }
+        } else {
+            self.rollback(existing, &backup, saved.as_ref(), current.as_ref(), next, &name)?;
+        }
+        if stage.is_some() {
+            std::fs::remove_dir_all(&self.stage).map_err(|e| format!("couldn't remove {} ({e})", self.stage.display()))?;
+        }
+        if same_file(pending, journal)? {
+            std::fs::remove_file(pending).map_err(|e| format!("couldn't remove {} ({e})", pending.display()))?;
+        }
+        Ok(())
+    }
+
+    fn rollback(
+        &self,
+        existing: Option<&CliRecord>,
+        backup: &Path,
+        saved: Option<&CliFolderIdentity>,
+        current: Option<&CliFolderIdentity>,
+        next: &CliFolderIdentity,
+        name: &str,
+    ) -> Result<(), String> {
+        let folder = &self.next.folder;
+        let old = self.old.as_ref();
+        if let Some(old) = old {
+            if !existing.is_some_and(|record| record.folder == *folder && record.folder_identity.as_ref() == Some(old)) {
+                return Err("the command-line tool's previous record no longer matches its recovery record".into());
+            }
+            if current != Some(old) && saved.is_none() {
+                return Err(format!("the previous command-line tool is missing from {}", backup.display()));
+            }
+        }
+        if current == Some(next) {
+            move_folder(folder, &self.stage.join("discarded"), next)?;
+        } else if current.is_some() && current != old {
+            return Err(folder_conflict(folder));
+        }
+        if let Some(old) = saved {
+            move_folder(backup, folder, old)?;
+        }
+        if !self.had_link && link_is_ours(&self.next.link, &folder.join(name)) == Some(true) {
+            std::fs::remove_file(&self.next.link).map_err(|e| format!("couldn't remove {} ({e})", self.next.link.display()))?;
+        }
+        Ok(())
+    }
+}
+
+fn same_file(path: &Path, file: &File) -> Result<bool, String> {
+    use std::os::unix::fs::MetadataExt;
+    let opened = file.metadata().map_err(|e| e.to_string())?;
+    Ok(inspect(path)?.is_some_and(|meta| meta.is_file() && meta.dev() == opened.dev() && meta.ino() == opened.ino()))
+}
+
+fn recover(paths: &Paths, app: &CraftApp, existing: Option<&CliRecord>, installing: bool) -> Result<(), String> {
+    ensure_cli_dirs(paths, installing)?;
+    let pending = pending_path(paths, app);
+    match inspect(&pending)? {
+        None => return Ok(()),
+        Some(meta) if !meta.is_file() => {
+            return Err(format!("the recovery information at {} isn't a regular file", pending.display()));
+        }
+        Some(_) => {}
+    }
+    use rustix::fs::{Mode, OFlags};
+    let journal: File = rustix::fs::open(&pending, OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::NONBLOCK | OFlags::CLOEXEC, Mode::empty())
+        .map_err(|e| format!("couldn't open recovery information at {} ({e})", pending.display()))?
+        .into();
+    journal.try_lock().map_err(|e| format!("couldn't lock recovery information at {} ({e})", pending.display()))?;
+    if !same_file(&pending, &journal)? {
+        return Err(format!("the recovery information at {} changed, so it was left alone", pending.display()));
+    }
+    const LIMIT: u64 = 32 * 1024;
+    let mut bytes = Vec::new();
+    (&journal).take(LIMIT + 1).read_to_end(&mut bytes).map_err(|e| e.to_string())?;
+    if bytes.len() as u64 > LIMIT {
+        return Err("the command-line tool's recovery record is too large".into());
+    }
+    let swap: Swap = serde_json::from_slice(&bytes).map_err(|e| format!("couldn't read recovery information at {} ({e})", pending.display()))?;
+    swap.finish(paths, app, existing, &pending, &journal)
 }
 
 /// Extracts regular files into fresh staging, bounding metadata and actual expanded bytes before replacement.
@@ -341,41 +516,28 @@ fn link(paths: &Paths, name: &str, target: &Path) -> Result<PathBuf, String> {
     Ok(link)
 }
 
-/// A real folder: not a link, whatever it points at.
-fn is_plain_dir(path: &Path) -> bool {
-    std::fs::symlink_metadata(path).is_ok_and(|m| m.is_dir())
-}
-
 /// Takes away what `record` says the launcher installed: its link (when it still points at the
-/// tool) and its folder (when it is a folder directly inside the launcher's own `cli` folder).
-/// The `cli` and `cli/bin` folders themselves must be real folders: a link there could lead
-/// anywhere, and nothing is removed through it. An error leaves the record in place for a retry.
+/// tool) and its folder (when the directory identity still matches).
 pub(crate) fn remove(paths: &Paths, app: &CraftApp, record: &CliRecord) -> Result<(), String> {
     if record.folder != paths.cli().join(app.id) || record.link != paths.cli_bin().join(binary_name(app)) {
         return Err("the command-line tool's removal record doesn't match this app, so nothing was removed".into());
     }
-    let (root, bin_dir) = (paths.cli(), paths.cli_bin());
-    let inspect = |path: &Path| match std::fs::symlink_metadata(path) {
-        Ok(meta) => Ok(Some(meta)),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
-        Err(e) => Err(format!("couldn't inspect {} ({e})", path.display())),
-    };
+    recover(paths, app, Some(record), false)?;
     // Inspect both before removal: an inaccessible entry must retain its record for a later retry.
-    let folder_meta = inspect(&record.folder)?;
+    let identity = inspect_folder(&record.folder)?;
+    if identity.is_some() && identity != record.folder_identity {
+        return Err(folder_conflict(&record.folder));
+    }
     let link_meta = inspect(&record.link)?;
     if link_meta.is_some_and(|m| m.file_type().is_symlink())
         && std::fs::read_link(&record.link).map_err(|e| format!("couldn't inspect {} ({e})", record.link.display()))?
             == record.folder.join(binary_name(app))
     {
-        if !is_plain_dir(&root) || !is_plain_dir(&bin_dir) {
-            return Err(format!("{} isn't a real folder, so nothing was removed through it", bin_dir.display()));
-        }
         std::fs::remove_file(&record.link).map_err(|e| format!("couldn't remove {} ({e})", record.link.display()))?;
     }
-    let inside = record.folder.parent() == Some(root.as_path()) && record.folder != bin_dir;
-    if inside && folder_meta.is_some() {
-        if !is_plain_dir(&root) || !is_plain_dir(&record.folder) {
-            return Err(format!("{} isn't a real folder, so nothing was removed through it", record.folder.display()));
+    if let Some(identity) = identity {
+        if require_folder(&record.folder)? != identity {
+            return Err(folder_conflict(&record.folder));
         }
         std::fs::remove_dir_all(&record.folder).map_err(|e| format!("couldn't remove {} ({e})", record.folder.display()))?;
     }
@@ -788,6 +950,8 @@ mod tests {
         for update in [false, true] {
             for (stdout, success, failed_to_run) in [
                 ("pdfcraft-cli 0.19.0", true, false),
+                ("PdfCraft CLI 0.20.0-rc.1", true, false),
+                ("dependency 0.20.0\npdfcraft-cli 0.19.0", true, false),
                 ("pdfcraft-cli unknown", true, false),
                 ("pdfcraft-cli 0.20.0", false, false),
                 ("", false, true),
@@ -899,13 +1063,109 @@ mod tests {
         std::fs::create_dir_all(paths.cli().join("pdfcraft")).unwrap();
         std::fs::write(paths.cli().join("pdfcraft").join("keep"), "mine").unwrap();
         let calls = RefCell::new(Vec::new());
-        let err = place(app(), "0.20.0", &[("pdfcraft-cli", "tool")], "DJ6XS33FX8", &paths, None, &mut runner("0.20.0", &calls, &[])).unwrap_err();
-        assert!(err.contains("wasn't made by ArtCraft Launcher"), "{err}");
-        assert_eq!(std::fs::read_to_string(paths.cli().join("pdfcraft").join("keep")).unwrap(), "mine");
-        // A record naming that very folder makes it the launcher's to replace.
-        let record =
-            CliRecord { version: "0.19.0".into(), folder: paths.cli().join("pdfcraft"), link: paths.cli_bin().join("pdfcraft-cli"), installed_at: 0 };
-        place(app(), "0.20.0", &[("pdfcraft-cli", "tool")], "DJ6XS33FX8", &paths, Some(&record), &mut runner("0.20.0", &calls, &[])).unwrap();
+        let legacy = CliRecord {
+            version: "0.19.0".into(),
+            folder: paths.cli().join("pdfcraft"),
+            link: paths.cli_bin().join("pdfcraft-cli"),
+            installed_at: 0,
+            folder_identity: None,
+        };
+        for existing in [None, Some(&legacy)] {
+            let err =
+                place(app(), "0.20.0", &[("pdfcraft-cli", "tool")], "DJ6XS33FX8", &paths, existing, &mut runner("0.20.0", &calls, &[])).unwrap_err();
+            assert!(err.contains("Move the folder aside"), "{err}");
+        }
+        remove(&paths, app(), &legacy).unwrap_err();
+        assert_eq!(std::fs::read_to_string(legacy.folder.join("keep")).unwrap(), "mine");
+        assert!(calls.borrow().is_empty(), "the conflict is detected before running downloaded tools");
+    }
+
+    #[test]
+    fn a_stale_record_cannot_replace_or_remove_a_substituted_folder() {
+        let dir = tempfile::tempdir().unwrap();
+        let paths = Paths::under(dir.path());
+        let calls = RefCell::new(Vec::new());
+        let original = place(app(), "0.19.0", &[("pdfcraft-cli", "tool")], "DJ6XS33FX8", &paths, None, &mut runner("0.19.0", &calls, &[])).unwrap();
+        std::fs::rename(&original.folder, dir.path().join("original")).unwrap();
+        std::fs::create_dir(&original.folder).unwrap();
+        std::fs::write(original.folder.join("pdfcraft-cli"), "tool").unwrap();
+        std::fs::write(original.folder.join("keep"), "mine").unwrap();
+        let result = place(app(), "0.20.0", &[("pdfcraft-cli", "new")], "DJ6XS33FX8", &paths, Some(&original), &mut runner("0.20.0", &calls, &[]));
+        assert!(result.unwrap_err().contains("Move the folder aside"));
+        assert!(remove(&paths, app(), &original).unwrap_err().contains("Move the folder aside"));
+        assert_eq!(std::fs::read_to_string(original.folder.join("keep")).unwrap(), "mine");
+        assert_eq!(std::fs::read_to_string(&original.link).unwrap(), "tool");
+    }
+
+    #[test]
+    fn interrupted_update_restores_the_old_folder_before_attempting_a_retry() {
+        let dir = tempfile::tempdir().unwrap();
+        let paths = Paths::under(dir.path());
+        let calls = RefCell::new(Vec::new());
+        let old = place(app(), "0.19.0", &[("pdfcraft-cli", "old")], "DJ6XS33FX8", &paths, None, &mut runner("0.19.0", &calls, &[])).unwrap();
+        let stage = tempfile::Builder::new().prefix(STAGING_PREFIX).tempdir_in(paths.cli()).unwrap().keep();
+        let top = stage.join("unpacked");
+        std::fs::create_dir(&top).unwrap();
+        let swap = Swap {
+            stage: stage.clone(),
+            stage_identity: require_folder(&stage).unwrap(),
+            old: old.folder_identity.clone(),
+            had_link: true,
+            next: CliRecord { version: "0.20.0".into(), folder_identity: Some(require_folder(&top).unwrap()), ..old.clone() },
+        };
+        let pending = pending_path(&paths, app());
+        let journal = swap.publish(&pending).unwrap();
+        move_folder(&old.folder, &stage.join("old"), old.folder_identity.as_ref().unwrap()).unwrap();
+        drop(journal);
+        assert!(!old.folder.exists());
+
+        // A later verification failure must still leave the previously installed tool working.
+        calls.borrow_mut().clear();
+        let err = place(app(), "0.20.0", &[("pdfcraft-cli", "new")], "DJ6XS33FX8", &paths, Some(&old), &mut runner("0.20.0", &calls, &[false]))
+            .unwrap_err();
+        assert!(err.contains("signature integrity"), "{err}");
+        assert_eq!(std::fs::read_to_string(&old.link).unwrap(), "old");
+        assert!(!stage.exists());
+        assert!(!pending.exists());
+    }
+
+    #[test]
+    fn interrupted_first_install_recovers_on_either_side_of_record_save() {
+        for saved in [false, true] {
+            let dir = tempfile::tempdir().unwrap();
+            let paths = Paths::under(dir.path());
+            let calls = RefCell::new(Vec::new());
+            let mut record = None;
+            let interruption = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                let _ = super::place(
+                    app(),
+                    "0.19.0",
+                    archive(&[("pdfcraft-cli", "first")]).path(),
+                    &paths,
+                    None,
+                    &mut runner("0.19.0", &calls, &[]),
+                    &mut |placed| {
+                        if saved {
+                            record = Some(placed.clone());
+                        }
+                        panic!("interrupted while saving the record");
+                    },
+                );
+            }));
+            assert!(interruption.is_err());
+            let installed = paths.cli_bin().join("pdfcraft-cli");
+            assert_eq!(std::fs::read_to_string(&installed).unwrap(), "first");
+            let pending = pending_path(&paths, app());
+            assert!(pending.exists());
+
+            recover(&paths, app(), record.as_ref(), true).unwrap();
+            assert_eq!(installed.exists(), saved);
+            assert!(!pending.exists());
+            let updated =
+                place(app(), "0.20.0", &[("pdfcraft-cli", "next")], "DJ6XS33FX8", &paths, record.as_ref(), &mut runner("0.20.0", &calls, &[]))
+                    .unwrap();
+            assert_eq!(std::fs::read_to_string(&updated.link).unwrap(), "next");
+        }
     }
 
     #[test]
@@ -1021,7 +1281,8 @@ mod tests {
         let outside = dir.path().join("elsewhere");
         std::fs::create_dir_all(&outside).unwrap();
         std::fs::write(outside.join("keep"), "x").unwrap();
-        let wild = CliRecord { version: "1".into(), folder: outside.clone(), link: paths.cli_bin().join("nolink"), installed_at: 0 };
+        let wild =
+            CliRecord { version: "1".into(), folder: outside.clone(), link: paths.cli_bin().join("nolink"), installed_at: 0, folder_identity: None };
         remove(&paths, app(), &wild).unwrap_err();
         assert!(outside.join("keep").exists());
     }
@@ -1040,7 +1301,7 @@ mod tests {
             let result = remove(&paths, app(), &record);
             std::fs::set_permissions(&blocked, mode).unwrap();
             let err = result.unwrap_err();
-            let inaccessible = if block_root { &record.folder } else { &record.link };
+            let inaccessible = if block_root { paths.cli_bin() } else { record.link.clone() };
             assert!(err.contains(&format!("couldn't inspect {}", inaccessible.display())), "{err}");
             assert_eq!(std::fs::read_to_string(record.folder.join("pdfcraft-cli")).unwrap(), "tool");
             assert_eq!(std::fs::read_link(&record.link).unwrap(), record.folder.join("pdfcraft-cli"));
@@ -1062,7 +1323,7 @@ mod tests {
             (other.clone(), paths.cli_bin().join("deckcraft-cli")),
             (paths.cli().join("pdfcraft"), paths.cli_bin().join("deckcraft-cli")),
         ] {
-            let record = CliRecord { version: "0.20.0".into(), folder, link, installed_at: 0 };
+            let record = CliRecord { version: "0.20.0".into(), folder, link, installed_at: 0, folder_identity: None };
             assert!(remove(&paths, app(), &record).is_err());
             assert_eq!(std::fs::read_to_string(paths.data.join("keep")).unwrap(), "user data");
             assert_eq!(std::fs::read_to_string(other.join("deckcraft-cli")).unwrap(), "other app");

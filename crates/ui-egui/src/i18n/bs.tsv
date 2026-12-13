@@ -1020,3 +1020,12 @@ stencilcraft	Vinyl, stencil and laser cut studio	Studio za vinil, šablone i las
 @msg	{name} updated to {version} (this release publishes no checksum, so only its size was checked) (its command-line tool wasn't installed: {error})	{name} je ažuriran na {version} (ovo izdanje ne objavljuje kontrolni zbir, pa je provjerena samo veličina) (njegov alat komandne linije nije instaliran: {error})
 @msg	{name}'s download does not match the advertised version {version}.	Preuzimanje za {name} ne odgovara navedenoj verziji {version}.
 @msg	{name}'s download URL filename does not match selected asset {asset}.	Naziv datoteke u URL-u za preuzimanje aplikacije {name} ne odgovara odabranoj datoteci {asset}.
+	Resume CLI	Resume CLI
+	Resume CLI download	Resume CLI download
+	Retry CLI	Retry CLI
+	Retry CLI download	Retry CLI download
+	Discard CLI download	Discard CLI download
+	The command-line tool will also be removed.	The command-line tool will also be removed.
+	Wait for the current operation to finish before uninstalling.	Wait for the current operation to finish before uninstalling.
+@msg	Wait for the current operation to finish before managing the command-line tool.	Wait for the current operation to finish before managing the command-line tool.
+@msg	ArtCraft Launcher couldn't verify that it installed the folder at {path}. Move the folder aside, then retry.	ArtCraft Launcher couldn't verify that it installed the folder at {path}. Move the folder aside, then retry.

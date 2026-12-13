@@ -1014,3 +1014,12 @@ stencilcraft	Vinyl, stencil and laser cut studio	贴纸、镂空模板与激光�
 @msg	{name} updated to {version} (this release publishes no checksum, so only its size was checked) (its command-line tool wasn't installed: {error})	{name} 已更新至 {version}（此版本未发布校验和，因此只检查了文件大小） (其命令行工具未安装：{error})
 @msg	{name}'s download does not match the advertised version {version}.	{name} 的下载内容与公布的 {version} 版本不匹配。
 @msg	{name}'s download URL filename does not match selected asset {asset}.	{name} 的下载 URL 文件名与所选资源 {asset} 不匹配。
+	Resume CLI	Resume CLI
+	Resume CLI download	Resume CLI download
+	Retry CLI	Retry CLI
+	Retry CLI download	Retry CLI download
+	Discard CLI download	Discard CLI download
+	The command-line tool will also be removed.	The command-line tool will also be removed.
+	Wait for the current operation to finish before uninstalling.	Wait for the current operation to finish before uninstalling.
+@msg	Wait for the current operation to finish before managing the command-line tool.	Wait for the current operation to finish before managing the command-line tool.
+@msg	ArtCraft Launcher couldn't verify that it installed the folder at {path}. Move the folder aside, then retry.	ArtCraft Launcher couldn't verify that it installed the folder at {path}. Move the folder aside, then retry.

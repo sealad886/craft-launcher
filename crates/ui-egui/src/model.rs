@@ -94,6 +94,12 @@ impl AppEntry {
         self.cli_paused.or(self.paused)
     }
 
+    /// The full and compact labels when the recovery controls target the companion archive.
+    pub(crate) fn cli_resume_labels(&self) -> Option<(&'static str, &'static str)> {
+        self.cli_paused
+            .map(|_| if self.interrupted { (tl!("Retry CLI download"), tl!("Retry CLI")) } else { (tl!("Resume CLI download"), tl!("Resume CLI")) })
+    }
+
     pub fn release(&self) -> Option<&Release> {
         match &self.latest {
             Some(LatestRelease::Found(r)) => Some(r),

@@ -929,9 +929,13 @@ impl NativeBackend {
             let manifest = shared.manifest.lock().unwrap_or_else(PoisonError::into_inner).clone();
             for (app, revision) in apps {
                 let found = shared.host.detect(app, &manifest, &snapshot);
+                let retry = found.is_none() && platform.is_some_and(|p| p.os == Os::MacOs) && manifest.cli_pending.contains_key(app.id);
                 // Asked while the report is held, so no job's report can come between the
                 // question and this answer: one that ends later reports after it.
                 publish_unless(app, found, &shared, platform, || overtaken(&shared, app.id, revision, manifest.apps.get(app.id)));
+                if retry {
+                    retry_pending_cli_removal(&shared, &paths, app, revision);
+                }
             }
             // Downloads paused (or cut off by quitting) in an earlier run.
             for app in artcraft_launcher_core::hosted_catalog::apps().iter().filter(|a| platform.is_none_or(|p| a.runs_on(p.os))) {
@@ -1446,6 +1450,13 @@ impl NativeBackend {
         tests::note_job_preparation("job reservation");
         let stop = Arc::new(Stop::default());
         match self.shared.reserve_job(app.id, stop.clone()) {
+            Admission::AlreadyActive if cli_only => {
+                self.shared.emit(Event::Notice {
+                    app: app.id.into(),
+                    result: Err("Wait for the current operation to finish before managing the command-line tool.".into()),
+                });
+                return None;
+            }
             Admission::AlreadyActive => return None,
             Admission::Restarting => {
                 let error = "ArtCraft Launcher is restarting to finish its update. Try again once it's back.".into();
@@ -2495,15 +2506,24 @@ fn run_install(
             log::warn!("couldn't save the install record: {e}");
         }
     }
-    let mut text = installed_text(app, existing.is_some(), &release);
-    if platform.os == Os::MacOs && app.mac_team.is_some() && options.cli_apps.contains(app.id) {
+    let text = installed_text(app, existing.is_some(), &release);
+    if platform.os == Os::MacOs && app.mac_team.is_some() && options.cli_enabled(app.id) {
         job.downgrade = None;
-        match install_cli_tool(app, shared, paths, platform, &release, &mut job) {
-            Ok(note) => text.push_str(&format!(" ({note})")),
-            Err(e) => text.push_str(&format!(" (its command-line tool wasn't installed: {e})")),
-        }
+        return companion_result(app, shared, text, install_cli_tool(app, shared, paths, platform, &release, &mut job));
     }
     Ok(text)
+}
+
+fn companion_result(app: &CraftApp, shared: &Shared, installed: String, tool: Result<String, String>) -> Result<String, String> {
+    match tool {
+        Ok(note) => Ok(format!("{installed} ({note})")),
+        Err(e) if is_paused(&e) || e == CANCELLED => {
+            // The app succeeded. Keep the transfer outcome intact for the normal pause and cancellation handlers.
+            shared.emit(Event::Notice { app: app.id.into(), result: Ok(installed) });
+            Err(e)
+        }
+        Err(e) => Ok(format!("{installed} (its command-line tool wasn't installed: {e})")),
+    }
 }
 
 /// Install only the CLI matching the installed app; never reinstall or change the GUI app.
@@ -2546,7 +2566,7 @@ fn cli_install_release(
     platform: Option<Platform>,
     options: &BackendOptions,
 ) -> Result<Release, String> {
-    if !platform.is_some_and(|p| p.os == Os::MacOs) || !options.cli_apps.contains(app.id) {
+    if !platform.is_some_and(|p| p.os == Os::MacOs) || !options.cli_enabled(app.id) {
         return Err("Enable this app's command-line tool on macOS before installing it.".into());
     }
     let release = release.ok_or("Check for updates before installing the command-line tool.")?;
@@ -2598,6 +2618,7 @@ fn install_cli_tool(
 #[cfg(unix)]
 fn save_cli_record(manifest: &mut Manifest, path: &std::path::Path, app: &str, record: &crate::manifest::CliRecord) -> Result<(), String> {
     let mut updated = manifest.clone();
+    updated.cli_pending.remove(app);
     updated.cli.insert(app.to_string(), record.clone());
     updated.save(path)?;
     *manifest = updated;
@@ -2632,7 +2653,15 @@ fn run_uninstall(
     let removed_app = !cli_only && updated.apps.remove(app.id).is_some();
     let removed_cli = if handles_cli { remove_cli_tool(paths, &mut updated, app) } else { Ok(false) };
     let removed = if cli_only { format!("{} command-line tool was removed", app.name) } else { format!("{} was removed", app.name) };
-    if released || removed_app || matches!(removed_cli, Ok(true)) {
+    if handles_cli && removed_cli.is_ok() {
+        updated.cli_pending.remove(app.id);
+    } else if !cli_only
+        && removed_cli.is_err()
+        && let Some(record) = updated.cli.get(app.id)
+    {
+        updated.cli_pending.insert(app.id.into(), record.clone());
+    }
+    if released || removed_app || matches!(removed_cli, Ok(true)) || updated.cli_pending != manifest.cli_pending {
         updated
             .save(&paths.manifest())
             .map_err(|e| format!("{removed}, but its removal record couldn't be saved ({e}); its record was kept for retry."))?;
@@ -2646,6 +2675,38 @@ fn run_uninstall(
         }
     })?;
     Ok(removed)
+}
+
+/// Never act on a detection from before an install. Our own reservation advances the revision once.
+fn retry_pending_cli_removal(shared: &Arc<Shared>, paths: &Paths, app: &CraftApp, revision: u64) {
+    if shared.reserve_job(app.id, Arc::new(Stop::default())) != Admission::Reserved {
+        return;
+    }
+    let _job = JobGuard { shared: shared.clone(), app_id: app.id.into(), completion: None };
+    if shared.job_revision(app.id) != revision.wrapping_add(1) || shared.installed.lock().unwrap_or_else(PoisonError::into_inner).contains_key(app.id)
+    {
+        return;
+    }
+    let mut manifest = shared.manifest.lock().unwrap_or_else(PoisonError::into_inner);
+    if manifest.apps.contains_key(app.id) {
+        return;
+    }
+    let mut updated = manifest.clone();
+    let Some(pending) = updated.cli_pending.remove(app.id) else { return };
+    if updated.cli.get(app.id) == Some(&pending)
+        && let Err(e) = remove_cli_tool(paths, &mut updated, app)
+    {
+        log::warn!("{}: could not remove the pending command-line tool ({e})", app.id);
+        return;
+    }
+    if let Err(e) = updated.save(&paths.manifest()) {
+        log::warn!("{}: could not save command-line cleanup ({e})", app.id);
+        return;
+    }
+    *manifest = updated;
+    let managed = manifest.cli.contains_key(app.id);
+    drop(manifest);
+    shared.emit(Event::CliManaged { app: app.id.into(), managed });
 }
 
 /// Failed detection is not proof of absence: keep an unreadable or unidentified installation retryable.
@@ -4049,6 +4110,12 @@ impl Backend for NativeBackend {
         !self.shared.jobs.lock().unwrap_or_else(PoisonError::into_inner).is_empty()
     }
 
+    fn companion_cli_available(&self) -> bool {
+        static PORTABLE: OnceLock<bool> = OnceLock::new();
+        self.shared.channel == artcraft_launcher_core::nightly::InstallChannel::Stable
+            && !*PORTABLE.get_or_init(|| crate::paths::portable_root().is_some())
+    }
+
     fn nightly_available(&self) -> bool {
         self.shared.channel == artcraft_launcher_core::nightly::InstallChannel::Nightly
             && self.platform.is_some_and(crate::nightly_profile::new_installs_available)
@@ -4852,6 +4919,31 @@ mod tests {
     }
 
     #[test]
+    fn a_busy_app_refuses_cli_removal_without_ending_the_active_job() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut backend = backend(dir.path(), Platform { os: Os::MacOs, arch: Arch::Arm64 }, None);
+        let active = backend.prepare_job(APP, Work::InstallCli).unwrap();
+        backend.send(Command::UninstallCli { app: APP.into() });
+        let events = backend.poll();
+        assert!(events.iter().any(|e| matches!(e, Event::Notice { app, result: Err(_) } if app == APP)));
+        assert!(!events.iter().any(|e| matches!(e, Event::JobFinished { .. })));
+        assert!(backend.has_active_jobs());
+        drop(active);
+    }
+
+    #[test]
+    fn interrupted_companion_reports_the_installed_app_and_preserves_the_transfer_outcome() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut backend = backend(dir.path(), Platform { os: Os::MacOs, arch: Arch::Arm64 }, None);
+        let app = CraftApp::by_id(APP).unwrap();
+        for outcome in [artcraft_launcher_core::protocol::PAUSED, PAUSED_BY_CONNECTION, CANCELLED] {
+            let installed = installed_text(app, true, &release("0.5.0"));
+            assert_eq!(companion_result(app, &backend.shared, installed.clone(), Err(outcome.into())).unwrap_err(), outcome);
+            assert!(backend.poll().iter().any(|e| matches!(e, Event::Notice { app, result: Ok(msg) } if app == APP && msg == &installed)));
+        }
+    }
+
+    #[test]
     fn cli_only_install_requires_per_app_consent_and_the_installed_release() {
         let app = CraftApp::by_id(APP).unwrap();
         let mac = Some(Platform { os: Os::MacOs, arch: Arch::Arm64 });
@@ -4862,6 +4954,8 @@ mod tests {
             cli_install_release(app, Some(release.clone()), existing, platform, options)
         };
         assert!(plan(&options, Some(&installed), mac).is_err());
+        let global: BackendOptions = serde_json::from_str(r#"{"install_cli":true}"#).unwrap();
+        assert_eq!(plan(&global, Some(&installed), mac).unwrap(), release);
         options.cli_apps.insert(APP.into());
         assert_eq!(plan(&options, Some(&installed), mac).unwrap(), release);
         assert!(plan(&options, None, mac).is_err());
@@ -4879,6 +4973,48 @@ mod tests {
 
     #[cfg(unix)]
     #[test]
+    fn pending_cleanup_only_retries_the_marked_tool_after_a_fresh_detection() {
+        let dir = tempfile::tempdir().unwrap();
+        let backend = backend(dir.path(), Platform { os: Os::MacOs, arch: Arch::Arm64 }, None);
+        let app = CraftApp::by_id(APP).unwrap();
+        let shared = &backend.shared;
+        let paths = &backend.paths;
+        let folder = paths.cli().join(APP);
+        std::fs::create_dir_all(&folder).unwrap();
+        let cli = crate::manifest::CliRecord {
+            version: "0.5.0".into(),
+            folder: folder.clone(),
+            link: paths.cli_bin().join(format!("{APP}-cli")),
+            installed_at: 1,
+            folder_identity: Some(crate::manifest::CliFolderIdentity::from_metadata(&std::fs::metadata(&folder).unwrap()).unwrap()),
+        };
+        let retry = || retry_pending_cli_removal(shared, paths, app, shared.job_revision(APP));
+        shared.manifest.lock().unwrap().cli.insert(APP.into(), cli.clone());
+        retry();
+        assert!(folder.exists(), "unmarked tools stay");
+        let old = crate::manifest::CliRecord { installed_at: 0, ..cli.clone() };
+        shared.manifest.lock().unwrap().cli_pending.insert(APP.into(), old);
+        retry();
+        assert!(folder.exists(), "a replacement must survive");
+        assert!(Manifest::load(&paths.manifest()).cli_pending.is_empty());
+        std::fs::write(paths.cli_bin(), "blocked").unwrap();
+        assert!(run_uninstall(app, shared, paths, (None, None), &Stop::default(), backend.platform, false).is_err());
+        assert_eq!(Manifest::load(&paths.manifest()).cli_pending.get(APP), Some(&cli));
+        std::fs::remove_file(paths.cli_bin()).unwrap();
+        let before = shared.job_revision(APP);
+        let active = backend.prepare_job(APP, Work::InstallCli).unwrap();
+        retry();
+        drop(active);
+        retry_pending_cli_removal(shared, paths, app, before);
+        assert!(folder.exists(), "busy and stale detections cannot remove a tool");
+        retry();
+        assert!(!folder.exists());
+        let saved = Manifest::load(&paths.manifest());
+        assert!(saved.cli.is_empty() && saved.cli_pending.is_empty());
+    }
+
+    #[cfg(unix)]
+    #[test]
     fn failed_cli_record_save_keeps_the_previous_record_in_memory_and_on_disk() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("installed.json");
@@ -4887,10 +5023,13 @@ mod tests {
             folder: dir.path().join("cli/photocraft"),
             link: dir.path().join("cli/bin/photocraft-cli"),
             installed_at: 1,
+            folder_identity: None,
         };
         let new = crate::manifest::CliRecord { version: "0.5.0".into(), ..old.clone() };
         let mut manifest = Manifest::default();
         save_cli_record(&mut manifest, &path, APP, &old).unwrap();
+        manifest.cli_pending.insert(APP.into(), old.clone());
+        manifest.save(&path).unwrap();
         let previous = manifest.clone();
         let blocked = dir.path().join("blocked");
         std::fs::write(&blocked, "not a directory").unwrap();
@@ -4899,6 +5038,7 @@ mod tests {
         assert_eq!(Manifest::load(&path), previous);
         save_cli_record(&mut manifest, &path, APP, &new).unwrap();
         assert_eq!(manifest.cli.get(APP), Some(&new));
+        assert!(manifest.cli_pending.is_empty());
         assert_eq!(Manifest::load(&path), manifest);
     }
 
@@ -4915,6 +5055,7 @@ mod tests {
                 folder: backend.paths.cli().join(APP),
                 link: backend.paths.cli_bin().join(format!("{APP}-cli")),
                 installed_at: 1,
+                folder_identity: None,
             },
         );
         publish_detected(app, None, &backend.shared, Some(platform));
@@ -4942,13 +5083,15 @@ mod tests {
             files: vec![],
             needs_root: false,
         };
+        let folder = backend.paths.cli().join(APP);
+        std::fs::create_dir_all(&folder).unwrap();
         let cli = crate::manifest::CliRecord {
             version: "0.5.0".into(),
-            folder: backend.paths.cli().join(APP),
+            folder_identity: Some(crate::manifest::CliFolderIdentity::from_metadata(&std::fs::symlink_metadata(&folder).unwrap()).unwrap()),
+            folder,
             link: backend.paths.cli_bin().join(format!("{APP}-cli")),
             installed_at: 1,
         };
-        std::fs::create_dir_all(&cli.folder).unwrap();
         std::fs::create_dir_all(backend.paths.cli_bin()).unwrap();
         std::fs::write(cli.folder.join(format!("{APP}-cli")), "CLI").unwrap();
         std::os::unix::fs::symlink(cli.folder.join(format!("{APP}-cli")), &cli.link).unwrap();
@@ -4977,13 +5120,15 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let platform = Platform { os: Os::MacOs, arch: Arch::Arm64 };
         let mut backend = backend(dir.path(), platform, None);
+        let folder = backend.paths.cli().join(APP);
+        std::fs::create_dir_all(&folder).unwrap();
         let cli = crate::manifest::CliRecord {
             version: "0.5.0".into(),
-            folder: backend.paths.cli().join(APP),
+            folder_identity: Some(crate::manifest::CliFolderIdentity::from_metadata(&std::fs::symlink_metadata(&folder).unwrap()).unwrap()),
+            folder,
             link: backend.paths.cli_bin().join(format!("{APP}-cli")),
             installed_at: 1,
         };
-        std::fs::create_dir_all(&cli.folder).unwrap();
         std::fs::create_dir_all(backend.paths.cli_bin()).unwrap();
         std::fs::write(cli.folder.join(format!("{APP}-cli")), "CLI").unwrap();
         std::os::unix::fs::symlink(cli.folder.join(format!("{APP}-cli")), &cli.link).unwrap();
@@ -5089,13 +5234,15 @@ mod tests {
                 files: vec![],
                 needs_root: false,
             };
+            let folder = backend.paths.cli().join(APP);
+            std::fs::create_dir_all(&folder).unwrap();
             let cli = crate::manifest::CliRecord {
                 version: "0.5.0".into(),
-                folder: backend.paths.cli().join(APP),
+                folder_identity: Some(crate::manifest::CliFolderIdentity::from_metadata(&std::fs::symlink_metadata(&folder).unwrap()).unwrap()),
+                folder,
                 link: backend.paths.cli_bin().join(format!("{APP}-cli")),
                 installed_at: 1,
             };
-            std::fs::create_dir_all(&cli.folder).unwrap();
             std::fs::create_dir_all(backend.paths.cli_bin()).unwrap();
             std::fs::write(cli.folder.join(format!("{APP}-cli")), b"CLI").unwrap();
             std::os::unix::fs::symlink(cli.folder.join(format!("{APP}-cli")), &cli.link).unwrap();

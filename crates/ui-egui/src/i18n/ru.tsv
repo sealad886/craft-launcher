@@ -1042,3 +1042,12 @@ stencilcraft	Vinyl, stencil and laser cut studio	Студия винила, тр
 @msg	{name} updated to {version} (this release publishes no checksum, so only its size was checked) (its command-line tool wasn't installed: {error})	Приложение {name} обновлено до {version} (в этом релизе нет контрольных сумм, поэтому проверен только размер) (его инструмент командной строки не установлен: {error})
 @msg	{name}'s download does not match the advertised version {version}.	Загрузка {name} не соответствует заявленной версии {version}.
 @msg	{name}'s download URL filename does not match selected asset {asset}.	Имя файла в URL загрузки {name} не соответствует выбранному файлу {asset}.
+	Resume CLI	Resume CLI
+	Resume CLI download	Resume CLI download
+	Retry CLI	Retry CLI
+	Retry CLI download	Retry CLI download
+	Discard CLI download	Discard CLI download
+	The command-line tool will also be removed.	The command-line tool will also be removed.
+	Wait for the current operation to finish before uninstalling.	Wait for the current operation to finish before uninstalling.
+@msg	Wait for the current operation to finish before managing the command-line tool.	Wait for the current operation to finish before managing the command-line tool.
+@msg	ArtCraft Launcher couldn't verify that it installed the folder at {path}. Move the folder aside, then retry.	ArtCraft Launcher couldn't verify that it installed the folder at {path}. Move the folder aside, then retry.

@@ -246,12 +246,20 @@ impl LauncherUi {
             _ => tl!("The app will be removed. Your documents and settings stay."),
         };
         ui.label(RichText::new(how).color(t.muted));
+        if !cli_only && entry.cli_managed {
+            ui.label(RichText::new(tl!("The command-line tool will also be removed.")).color(t.muted));
+        }
+        let busy = entry.job.is_some();
+        if busy {
+            let wait = ui.label(tl!("Wait for the current operation to finish before uninstalling."));
+            ui.ctx().accesskit_node_builder(wait.id, |node| node.set_live(egui::accesskit::Live::Polite));
+        }
         ui.add_space(20.0);
         let mut close = false;
         // A row: a right-to-left layout straight in the column would fill the height left.
         ui.horizontal(|ui| {
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if widgets::button(ui, tl!("Uninstall"), Kind::Danger, 110.0).clicked() {
+                if ui.add_enabled_ui(!busy, |ui| widgets::button(ui, tl!("Uninstall"), Kind::Danger, 110.0)).inner.clicked() {
                     if cli_only {
                         self.settings.set_cli_enabled(id, false);
                     }

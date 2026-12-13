@@ -205,12 +205,21 @@ impl LauncherUi {
         let id = entry.app.id;
         let installed = status.is_installed();
         if let Some(p) = entry.paused_download().filter(|_| entry.job.is_none() && self.caps.manage_apps) {
-            let resume = if entry.interrupted { tl!("Retry") } else { tl!("Resume") };
-            if widgets::button(ui, resume, Kind::Secondary, 90.0).clicked() {
+            let resume = if let Some((full, short)) = entry.cli_resume_labels() {
+                ui.add_enabled_ui(self.companion_cli_available(), |ui| widgets::labelled_button(ui, short, full, Kind::Secondary, 90.0)).inner
+            } else {
+                widgets::button(ui, if entry.interrupted { tl!("Retry") } else { tl!("Resume") }, Kind::Secondary, 90.0)
+            };
+            if resume.clicked() {
                 self.resume_paused(entry);
             }
             self.wide_bar_open(ui, entry, installed);
-            if widgets::button(ui, tl!("Cancel"), Kind::Secondary, 90.0).on_hover_text(tl!("Discard download")).clicked() {
+            let discard = if entry.cli_paused.is_some() {
+                widgets::button(ui, tl!("Discard CLI download"), Kind::Secondary, 90.0)
+            } else {
+                widgets::button(ui, tl!("Cancel"), Kind::Secondary, 90.0).on_hover_text(tl!("Discard download"))
+            };
+            if discard.clicked() {
                 self.discard_paused(entry);
             }
             let line = if p.total > 0 {

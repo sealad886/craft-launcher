@@ -176,20 +176,28 @@ fn install_dir_keys(app: &CraftApp) -> Vec<String> {
 /// Version from `<app> --version` output. Binaries print the machine id (`photocraft 0.7.0`),
 /// a `-cli` name (`photocraft-cli 0.7.0`), the display name (`SoundCraft 0.5.0`),
 /// or a former id (`printcraft 0.2.1` for PdfCraft).
-#[cfg_attr(not(unix), allow(dead_code))]
-pub(crate) fn parse_cli_version(line: &str, app: &CraftApp) -> Option<version::Version> {
+#[cfg(any(target_os = "linux", target_os = "freebsd", test))]
+fn parse_cli_version(line: &str, app: &CraftApp) -> Option<version::Version> {
+    named_cli_version(line, app).or_else(|| version::parse_package(line))
+}
+
+/// A staged executable must identify itself. Package detection's numeric fallback loses prerelease suffixes.
+#[cfg(any(unix, test))]
+pub(crate) fn named_cli_version(line: &str, app: &CraftApp) -> Option<version::Version> {
     let line = line.trim();
     for prefix in app.stems().chain(std::iter::once(app.name)) {
         if let Some(rest) = strip_cli_prefix(line, prefix).or_else(|| strip_cli_prefix(line, &format!("{prefix}-cli")))
-            && let Some(tok) = rest.split_whitespace().next()
+            && let Some(rest) = rest.lines().next()
+            && let Some(tok) = strip_cli_prefix(rest.trim_start(), "CLI").unwrap_or(rest).split_whitespace().next()
             && let Some(v) = version::parse(tok)
         {
             return Some(v);
         }
     }
-    version::parse_package(line)
+    None
 }
 
+#[cfg(any(unix, test))]
 fn strip_cli_prefix<'a>(line: &'a str, prefix: &str) -> Option<&'a str> {
     let (head, rest) = line.split_at_checked(prefix.len())?;
     if !head.eq_ignore_ascii_case(prefix) {

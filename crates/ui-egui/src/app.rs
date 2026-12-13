@@ -847,12 +847,19 @@ impl LauncherUi {
     /// Sends the backend the settings it needs and, when it changed, the order of the apps on
     /// screen. Runs every frame; only changes are sent.
     pub(crate) fn configure(&mut self) {
+        let cli_available = self.backend.companion_cli_available();
         let options = BackendOptions {
             kinds: self.settings.preferred_kinds.clone(),
             prereleases: self.settings.prereleases,
             nightly_enabled: false, // The stable backend never acquires nightly consent.
             versions: self.backend_versions(),
-            cli_apps: self.entries.iter().filter(|entry| self.settings.cli_enabled(entry.app.id)).map(|entry| entry.app.id.to_string()).collect(),
+            install_cli: false, // The selection below already reflects the global default and exclusions.
+            cli_apps: self
+                .entries
+                .iter()
+                .filter(|entry| cli_available && self.settings.cli_enabled(entry.app.id))
+                .map(|entry| entry.app.id.to_string())
+                .collect(),
             launcher_version: self.settings.launcher_version.clone(),
             simultaneous_downloads: self.settings.simultaneous_downloads,
             install_locations: self.settings.install_locations.clone(),
@@ -875,6 +882,10 @@ impl LauncherUi {
                 matches!(p.os, artcraft_launcher_core::Os::Windows | artcraft_launcher_core::Os::MacOs | artcraft_launcher_core::Os::Linux)
             })
             && !crate::settings::is_flatpak_sandbox()
+    }
+
+    pub(crate) fn companion_cli_available(&self) -> bool {
+        self.caps.manage_apps && self.platform.is_some_and(|p| p.os == artcraft_launcher_core::Os::MacOs) && self.backend.companion_cli_available()
     }
 
     pub(crate) fn request_versions(&mut self, id: &str) {
@@ -930,7 +941,9 @@ impl LauncherUi {
     pub(crate) fn resume_paused(&mut self, entry: &AppEntry) {
         let id = entry.app.id;
         if entry.cli_paused.is_some() {
-            self.act_command(Command::InstallCli { app: id.to_string() });
+            if self.companion_cli_available() {
+                self.act_command(Command::InstallCli { app: id.to_string() });
+            }
             return;
         }
         match self.chosen_installs.get(id).cloned() {

@@ -488,6 +488,7 @@ struct VersionsFake {
     answer: Vec<Release>,
     platform: Platform,
     launcher_kind: Option<artcraft_launcher_core::PackageKind>,
+    companion_cli_available: bool,
 }
 
 impl Backend for VersionsFake {
@@ -502,6 +503,9 @@ impl Backend for VersionsFake {
     }
     fn launcher_kind(&self) -> Option<artcraft_launcher_core::PackageKind> {
         self.launcher_kind
+    }
+    fn companion_cli_available(&self) -> bool {
+        self.companion_cli_available
     }
     fn capabilities(&self) -> Capabilities {
         Capabilities { manage_apps: true, reveal_label: "Show in Finder", self_update: true, desktop_shortcuts: false }
@@ -532,6 +536,7 @@ struct Machine {
     more: Vec<Event>,
     /// What the backend says the running launcher was installed as.
     launcher_kind: Option<artcraft_launcher_core::PackageKind>,
+    companion_cli_available: bool,
 }
 
 impl Default for Machine {
@@ -542,6 +547,7 @@ impl Default for Machine {
             preferred: Settings::default().preferred_kinds,
             more: vec![],
             launcher_kind: None,
+            companion_cli_available: true,
         }
     }
 }
@@ -551,7 +557,7 @@ impl Default for Machine {
 fn versions_harness(machine: Machine, latest: Option<Release>, answer: Vec<Release>) -> VersionsHarness {
     struct DummyHost;
     impl Host for DummyHost {}
-    let Machine { platform, theme, preferred, more, launcher_kind } = machine;
+    let Machine { platform, theme, preferred, more, launcher_kind, companion_cli_available } = machine;
     let mut ev = events();
     ev.extend(more);
     if let Some(latest) = latest {
@@ -559,7 +565,7 @@ fn versions_harness(machine: Machine, latest: Option<Release>, answer: Vec<Relea
     }
     let sent = Rc::new(RefCell::new(Vec::new()));
     let queue = Rc::new(RefCell::new(ev));
-    let mut backend = Some(VersionsFake { events: queue.clone(), sent: sent.clone(), answer, platform, launcher_kind });
+    let mut backend = Some(VersionsFake { events: queue.clone(), sent: sent.clone(), answer, platform, launcher_kind, companion_cli_available });
     let mut h = test_harness_builder(theme).with_size(egui::vec2(1180.0, 1200.0)).build_ui_state(
         move |ui, state: &mut Option<LauncherUi>| {
             if let Some(backend) = backend.take() {
@@ -2416,14 +2422,15 @@ fn cli_download_recovery_resumes_the_tool_without_reinstalling_its_app() {
         let (mut h, sent) = harness_with(ev, view, egui::Theme::Dark, true, 1.0);
         h.state_mut().as_mut().unwrap().settings.cli_apps.insert("lightcraft".into());
         h.run_steps(6);
-        h.get_by_label("Discard download").scroll_to_me();
+        h.get_by_label("Discard CLI download").scroll_to_me();
         h.run_steps(3);
+        assert!(h.query_by_label("Discard download").is_none(), "the controls identify the selected archive");
         sent.borrow_mut().clear();
-        h.get_by_label_contains("Resume").click();
+        h.get_by_label("Resume CLI download").click();
         h.run_steps(3);
         assert_eq!(*sent.borrow(), [Command::InstallCli { app: "lightcraft".into() }]);
         sent.borrow_mut().clear();
-        h.get_by_label("Discard download").click();
+        h.get_by_label("Discard CLI download").click();
         h.run_steps(3);
         assert_eq!(*sent.borrow(), [Command::DiscardCli { app: "lightcraft".into() }]);
     }
@@ -2437,9 +2444,10 @@ fn the_folded_details_header_resumes_and_discards_the_cli_download() {
     let (mut h, _) = fold_wide_details(h);
     h.state_mut().as_mut().unwrap().settings.set_cli_enabled("photocraft", true);
     h.run_steps(3);
-    for (label, command) in
-        [("Resume", Command::InstallCli { app: "photocraft".into() }), ("Cancel", Command::DiscardCli { app: "photocraft".into() })]
-    {
+    for (label, command) in [
+        ("Resume CLI download", Command::InstallCli { app: "photocraft".into() }),
+        ("Discard CLI download", Command::DiscardCli { app: "photocraft".into() }),
+    ] {
         sent.borrow_mut().clear();
         h.get_by_role_and_label(egui::accesskit::Role::Dialog, "App details: PhotoCraft")
             .get_by_role_and_label(egui::accesskit::Role::Button, label)
@@ -2457,7 +2465,6 @@ fn a_late_discard_error_is_visible_without_clearing_a_new_job_or_starting_instal
     ];
     let (mut h, sent, queue) = versions_harness(Machine { more, ..Default::default() }, None, vec![]);
     let pause_controls = h.query_all_by_label("Pause download").count();
-    let discard_controls = h.query_all_by_label("Discard download").count();
     assert!(pause_controls > 0);
     h.state_mut().as_mut().unwrap().settings.auto_update = true;
     sent.borrow_mut().clear();
@@ -2472,7 +2479,7 @@ fn a_late_discard_error_is_visible_without_clearing_a_new_job_or_starting_instal
     h.state_mut().as_mut().unwrap().settings.auto_update = false;
     queue.borrow_mut().push(Event::JobFinished { app: "lightcraft".into(), result: Err(CANCELLED.into()) });
     h.run_steps(3);
-    assert_eq!(h.query_all_by_label("Discard download").count(), discard_controls + 1, "the paused CLI remains available for recovery");
+    h.get_by_label("Discard CLI download");
 }
 
 #[test]
@@ -8750,6 +8757,77 @@ fn retained_command_line_tools_keep_path_guidance_after_opt_out() {
     open_settings_category(&mut h, "Updates");
     h.get_by_label("To use the tools in Terminal, add this line to your shell's start-up file:");
     h.get_by_label(artcraft_launcher_core::protocol::MAC_CLI_PATH_LINE);
+}
+
+#[test]
+fn portable_macos_keeps_cli_preferences_without_offering_install_or_path_guidance() {
+    let mut published = release("lightcraft", "0.4.0", NOW);
+    let name = "lightcraft-cli-0.4.0-macos-universal.zip";
+    published.assets.push(Asset {
+        name: name.into(),
+        url: format!("https://github.com/storytold/lightcraft/releases/download/v0.4.0/{name}"),
+        size: 1024,
+        sha256: None,
+    });
+    let more = vec![Event::Latest { app: "lightcraft".into(), latest: LatestRelease::Found(published), from: Origin::GitHub }];
+    let (mut h, sent, _) = versions_harness(Machine { more, companion_cli_available: false, ..Default::default() }, None, vec![]);
+    h.state_mut().as_mut().unwrap().settings.cli_default = true;
+    h.run_steps(3);
+    h.get_by_label("More actions for LightCraft").click();
+    h.run_steps(3);
+    h.get_by_label("Launch options…");
+    assert!(h.query_by_label("Install command-line tool and keep it up to date").is_none());
+    assert!(h.query_by_label("Install or repair command-line tool").is_none());
+    h.key_press(egui::Key::Escape);
+    h.run_steps(3);
+    open_settings_category(&mut h, "Updates");
+    assert!(h.query_by_label("Install command-line tools alongside apps by default").is_none());
+    assert!(h.query_by_label(artcraft_launcher_core::protocol::MAC_CLI_PATH_LINE).is_none());
+    assert!(h.state().as_ref().unwrap().settings.cli_default, "portable mode leaves the saved choice intact");
+    assert!(sent.borrow().iter().all(|command| !matches!(command, Command::Configure(options) if !options.cli_apps.is_empty())));
+}
+
+#[test]
+fn a_job_starting_after_uninstall_opens_blocks_both_removals() {
+    use egui::accesskit::Role;
+    for cli_only in [false, true] {
+        let more = vec![Event::CliManaged { app: "photocraft".into(), managed: true }];
+        let (mut h, sent, queue) = versions_harness(Machine { more, ..Default::default() }, None, vec![]);
+        h.set_size(egui::vec2(1600.0, 1000.0));
+        h.state_mut().as_mut().unwrap().settings.set_cli_enabled("photocraft", true);
+        h.run_steps(6);
+        h.get_by_label("More actions for PhotoCraft").click();
+        h.run_steps(3);
+        h.get_by_label(if cli_only { "Uninstall command-line tool…" } else { "Uninstall…" }).click();
+        h.run_steps(3);
+        assert!(!h.get_by_role_and_label(Role::Button, "Uninstall").accesskit_node().is_disabled());
+        if !cli_only {
+            h.get_by_label("The command-line tool will also be removed.");
+        }
+
+        queue.borrow_mut().push(Event::Progress { app: "photocraft".into(), phase: JobPhase::Installing });
+        h.run_steps(3);
+        sent.borrow_mut().clear();
+        h.get_by_label("Wait for the current operation to finish before uninstalling.");
+        let confirm = h.get_by_role_and_label(Role::Button, "Uninstall");
+        assert!(confirm.accesskit_node().is_disabled());
+        confirm.click();
+        h.run_steps(3);
+        assert!(sent.borrow().is_empty());
+        assert!(h.state().as_ref().unwrap().settings.cli_enabled("photocraft"));
+
+        h.get_by_label("Cancel").click();
+        h.run_steps(3);
+        h.get_by_label("PhotoCraft details").click();
+        h.run_steps(30);
+        let dialog = h.get_by_role_and_label(Role::Dialog, "App details: PhotoCraft");
+        dialog.get_by_label("Manage").click();
+        h.run_steps(6);
+        let dialog = h.get_by_role_and_label(Role::Dialog, "App details: PhotoCraft");
+        dialog.get_by_label("Launch options…");
+        assert!(dialog.query_by_label("Uninstall…").is_none());
+        assert!(dialog.query_by_label("Uninstall command-line tool…").is_none());
+    }
 }
 
 /// Failed removal bookkeeping stays retryable even when neither GUI nor CLI files remain.

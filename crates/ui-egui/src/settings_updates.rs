@@ -5,7 +5,6 @@
 //! The card beside the page shows only what the launcher's published releases say. It is left
 //! out when the running version's release is not known, so nothing is invented.
 
-use artcraft_launcher_core::Os;
 use artcraft_launcher_core::catalog::{LAUNCHER, LAUNCHER_ID};
 use artcraft_launcher_core::protocol::{Command, MAC_CLI_PATH_LINE};
 use egui::{RichText, Ui};
@@ -91,7 +90,7 @@ impl LauncherUi {
             }
         });
 
-        if self.caps.manage_apps && self.platform.is_some_and(|p| p.os == Os::MacOs) {
+        if self.companion_cli_available() {
             ui.add_space(14.0);
             rows_card(ui, |ui| {
                 switch_row(

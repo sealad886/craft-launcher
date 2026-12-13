@@ -1049,3 +1049,12 @@ stencilcraft	Vinyl, stencil and laser cut studio	ビニール・ステンシル�
 @msg	{name} updated to {version} (this release publishes no checksum, so only its size was checked) (its command-line tool wasn't installed: {error})	{name} を {version} に更新しました（このリリースはチェックサムを公開していないため、サイズのみ確認しました）（コマンドラインツールはインストールされませんでした: {error}）
 @msg	{name}'s download does not match the advertised version {version}.	{name} のダウンロードが、公開されているバージョン {version} と一致しません。
 @msg	{name}'s download URL filename does not match selected asset {asset}.	{name} のダウンロード URL のファイル名が、選択したアセット {asset} と一致しません。
+	Resume CLI	Resume CLI
+	Resume CLI download	Resume CLI download
+	Retry CLI	Retry CLI
+	Retry CLI download	Retry CLI download
+	Discard CLI download	Discard CLI download
+	The command-line tool will also be removed.	The command-line tool will also be removed.
+	Wait for the current operation to finish before uninstalling.	Wait for the current operation to finish before uninstalling.
+@msg	Wait for the current operation to finish before managing the command-line tool.	Wait for the current operation to finish before managing the command-line tool.
+@msg	ArtCraft Launcher couldn't verify that it installed the folder at {path}. Move the folder aside, then retry.	ArtCraft Launcher couldn't verify that it installed the folder at {path}. Move the folder aside, then retry.

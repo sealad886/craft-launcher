@@ -155,7 +155,9 @@ tool alone. Turning updates off keeps installed tools and preserves individual a
 The launcher downloads a separate ZIP from the same release as the app and prefers a native build.
 If that release has no matching tool, the launcher reports it and leaves the previous tool in place.
 **Uninstall command-line tool…** removes only the managed tool and turns off updates for it.
-Uninstalling the app also removes its managed tool. If cleanup fails, you can retry from the app menu.
+Uninstalling the app also removes its managed tool. If cleanup fails, the launcher retries on the
+next app check. You can also retry from the app menu. When an older installation record lacks the
+folder identity, move the old tool folder aside before retrying. The launcher leaves it untouched.
 
 Tools stay under `~/Library/Application Support/ArtCraft Launcher/cli/`. Settings shows how to add
 the shared `bin` folder to `PATH`. Portable mode and the separate Developer Builds channel do not

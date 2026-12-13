@@ -48,7 +48,9 @@ impl LauncherUi {
         if *status == AppStatus::UpToDate && entry.installs_here(self.platform) {
             actions.push((InstalledAction::Reinstall, tl!("Reinstall")));
         }
-        actions.push((InstalledAction::Uninstall, tl!("Uninstall…")));
+        if entry.job.is_none() {
+            actions.push((InstalledAction::Uninstall, tl!("Uninstall…")));
+        }
         actions
     }
 
@@ -191,7 +193,7 @@ impl LauncherUi {
         }
 
         let uninstall = entry.app_managed || actions.iter().any(|(action, _)| *action == InstalledAction::Uninstall);
-        if self.caps.manage_apps && (uninstall || entry.cli_managed) {
+        if self.caps.manage_apps && entry.job.is_none() && (uninstall || entry.cli_managed) {
             ui.add_space(20.0);
             let rule = ui.available_rect_before_wrap();
             ui.painter().hline(rule.x_range(), rule.top() + 0.5, t.hairline());

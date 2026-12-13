@@ -183,6 +183,9 @@ pub const MAC_CLI_PATH_LINE: &str = "export PATH=\"$HOME/Library/Application Sup
 #[serde(default)]
 pub struct BackendOptions {
     pub install_locations: InstallLocations,
+    /// Global opt-in for callers that don't send a resolved per-app selection.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub install_cli: bool,
     /// macOS: apps whose separate command-line tools are installed and updated with them.
     pub cli_apps: BTreeSet<String>,
     /// Package formats to install, best first (empty: the platform default).
@@ -197,6 +200,12 @@ pub struct BackendOptions {
     pub nightly_enabled: bool,
     /// Downloads that may run at once (1 to 4; 0 for no limit).
     pub simultaneous_downloads: u8,
+}
+
+impl BackendOptions {
+    pub fn cli_enabled(&self, app: &str) -> bool {
+        self.install_cli || self.cli_apps.contains(app)
+    }
 }
 
 /// The answer to "what's the latest release of this app?".
@@ -668,6 +677,10 @@ pub trait Backend {
         None
     }
     fn capabilities(&self) -> Capabilities;
+    /// Whether this launcher profile permits companion tools on supported Macs.
+    fn companion_cli_available(&self) -> bool {
+        true
+    }
     /// Feature flags for optional launcher surfaces (all off by default on Stable).
     fn feature_flags(&self) -> FeatureFlags {
         FeatureFlags::default()

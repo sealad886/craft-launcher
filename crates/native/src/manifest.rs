@@ -46,6 +46,24 @@ pub struct CliRecord {
     pub link: PathBuf,
     /// Unix seconds.
     pub installed_at: i64,
+    /// Identifies the directory placed at `folder`, even if another directory later takes its name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub folder_identity: Option<CliFolderIdentity>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CliFolderIdentity {
+    device: u64,
+    inode: u64,
+    created: std::time::SystemTime,
+}
+
+#[cfg(unix)]
+impl CliFolderIdentity {
+    pub(crate) fn from_metadata(metadata: &std::fs::Metadata) -> std::io::Result<Self> {
+        use std::os::unix::fs::MetadataExt;
+        Ok(Self { device: metadata.dev(), inode: metadata.ino(), created: metadata.created()? })
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -57,6 +75,9 @@ pub struct Manifest {
     /// Command-line tools, by app id.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub cli: BTreeMap<String, CliRecord>,
+    /// Only the exact tool left behind by a failed app uninstall can be retried automatically.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub cli_pending: BTreeMap<String, CliRecord>,
 }
 
 impl Manifest {
