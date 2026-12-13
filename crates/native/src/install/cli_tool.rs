@@ -146,7 +146,10 @@ pub(crate) fn managed_command(paths: &Paths, app: &CraftApp, record: &CliRecord,
     ensure_ours(paths, app, Some(record)).ok()??;
     let command = record.folder.join(binary_name(app));
     let meta = std::fs::symlink_metadata(&command).ok()?;
-    (meta.is_file() && meta.permissions().mode() & 0o111 != 0 && super::macos::signed_by(&command, app.mac_team?)).then_some(command)
+    if crate::manifest::ExecutableIdentity::from_file(&meta)?.ne(record.executable.as_ref()?) {
+        return None;
+    }
+    (meta.permissions().mode() & 0o111 != 0 && super::macos::signed_by(&command, app.mac_team?)).then_some(command)
 }
 
 /// Only the exact command target belongs to this app. A missing link can be created.
@@ -216,6 +219,7 @@ pub(super) fn place(
         link: link_path.clone(),
         installed_at: crate::now(),
         folder_identity: Some(require_folder(&top)?),
+        executable: crate::manifest::ExecutableIdentity::from_file(&std::fs::symlink_metadata(&bin).map_err(|e| e.to_string())?),
     };
     let swap = Swap {
         stage: staging.path().to_path_buf(),
@@ -1081,6 +1085,7 @@ mod tests {
             folder: paths.cli().join("pdfcraft"),
             link: paths.cli_bin().join("pdfcraft-cli"),
             installed_at: 0,
+            executable: None,
             folder_identity: None,
         };
         for existing in [None, Some(&legacy)] {
@@ -1294,8 +1299,14 @@ mod tests {
         let outside = dir.path().join("elsewhere");
         std::fs::create_dir_all(&outside).unwrap();
         std::fs::write(outside.join("keep"), "x").unwrap();
-        let wild =
-            CliRecord { version: "1".into(), folder: outside.clone(), link: paths.cli_bin().join("nolink"), installed_at: 0, folder_identity: None };
+        let wild = CliRecord {
+            version: "1".into(),
+            folder: outside.clone(),
+            link: paths.cli_bin().join("nolink"),
+            installed_at: 0,
+            executable: None,
+            folder_identity: None,
+        };
         remove(&paths, app(), &wild).unwrap_err();
         assert!(outside.join("keep").exists());
     }
@@ -1336,7 +1347,7 @@ mod tests {
             (other.clone(), paths.cli_bin().join("deckcraft-cli")),
             (paths.cli().join("pdfcraft"), paths.cli_bin().join("deckcraft-cli")),
         ] {
-            let record = CliRecord { version: "0.20.0".into(), folder, link, installed_at: 0, folder_identity: None };
+            let record = CliRecord { version: "0.20.0".into(), folder, link, installed_at: 0, executable: None, folder_identity: None };
             assert!(remove(&paths, app(), &record).is_err());
             assert_eq!(std::fs::read_to_string(paths.data.join("keep")).unwrap(), "user data");
             assert_eq!(std::fs::read_to_string(other.join("deckcraft-cli")).unwrap(), "other app");
@@ -1395,6 +1406,12 @@ mod tests {
             existing = Some(record);
         }
         let record = existing.unwrap();
+        // A different file may carry the same vendor signature. It has no verified version record.
+        let command = record.folder.join("pdfcraft-cli");
+        let original = dir.path().join("original");
+        std::fs::rename(&command, &original).unwrap();
+        std::fs::copy(&original, &command).unwrap();
+        assert!(discover(&manifest, "0.20.0").is_empty());
         remove(&paths, app(), &record).unwrap();
         assert!(discover(&manifest, "0.20.0").is_empty());
         manifest.cli.remove(app().id);

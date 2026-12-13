@@ -57,6 +57,7 @@ type Waker = Arc<dyn Fn() + Send + Sync>;
 #[derive(Default)]
 struct DownloadSize {
     revision: u64,
+    reported: Option<u64>,
     plan: Option<(PackageKind, u64)>,
     // Last reported target, independent of the cached plan revision.
     target: Option<(std::path::PathBuf, u64)>,
@@ -332,6 +333,7 @@ impl Shared {
             let Some(cached) = sizes.get_mut(app).filter(|cached| cached.revision == revision) else {
                 return false;
             };
+            cached.reported = Some(revision);
             cached.plan = plan;
             cached.target = target;
             let mut events = self.events.lock().unwrap_or_else(PoisonError::into_inner);
@@ -852,7 +854,20 @@ impl NativeBackend {
                 }));
             }
         } else if let Some(app) = CraftApp::by_id(&app) {
-            let revision = self.shared.download_revision(app.id);
+            // A refresh can change the artifact before the UI receives its replacement card.
+            // Retain direct callers that have never requested a download report.
+            let revision = {
+                let mut sizes = self.shared.download_sizes.lock().unwrap_or_else(PoisonError::into_inner);
+                let cached = sizes.entry(app.id.into()).or_default();
+                let pending = self
+                    .shared
+                    .events
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .iter()
+                    .any(|event| matches!(event, Event::ReadyToInstall { app: id, .. } if id == app.id));
+                (!pending && cached.reported.is_none_or(|r| r == cached.revision)).then_some(cached.revision)
+            };
             let options = self.options();
             let shared = self.shared.clone();
             let paths = self.paths.clone();
@@ -874,7 +889,7 @@ impl NativeBackend {
                         && !jobs.contains_key(app.id)
                         && !process.contains_key(&shared.job_key(app.id))
                         && shared.job_revision(app.id) == generation
-                        && shared.download_revision(app.id) == revision
+                        && Some(shared.download_revision(app.id)) == revision
                         && let Some((dest, size)) = download
                     {
                         http::try_discard(&dest, size).err()
@@ -1571,6 +1586,11 @@ impl NativeBackend {
                 if shared.channel == artcraft_launcher_core::nightly::InstallChannel::Nightly {
                     job.finish_nightly(work.nightly_operation(), result);
                 } else {
+                    // Refresh enabled gateways even when the app succeeded but its companion did not.
+                    #[cfg(target_os = "macos")]
+                    if !launching && !moving && crate::agents::flag_on() && crate::agents::mcp_dir().is_some_and(|dir| crate::agents::enabled(&dir)) {
+                        run_mcp(&shared, &paths, Command::McpState);
+                    }
                     drop(job);
                     shared.emit(Event::JobFinished { app: app.id.to_string(), result });
                 }
@@ -5006,6 +5026,7 @@ mod tests {
             folder: folder.clone(),
             link: paths.cli_bin().join(format!("{APP}-cli")),
             installed_at: 1,
+            executable: None,
             folder_identity: Some(crate::manifest::CliFolderIdentity::from_metadata(&std::fs::metadata(&folder).unwrap()).unwrap()),
         };
         let retry = || retry_pending_cli_removal(shared, paths, app, shared.job_revision(APP));
@@ -5063,6 +5084,7 @@ mod tests {
             folder: dir.path().join("cli/photocraft"),
             link: dir.path().join("cli/bin/photocraft-cli"),
             installed_at: 1,
+            executable: None,
             folder_identity: None,
         };
         let new = crate::manifest::CliRecord { version: "0.5.0".into(), ..old.clone() };
@@ -5095,6 +5117,7 @@ mod tests {
                 folder: backend.paths.cli().join(APP),
                 link: backend.paths.cli_bin().join(format!("{APP}-cli")),
                 installed_at: 1,
+                executable: None,
                 folder_identity: None,
             },
         );
@@ -5127,6 +5150,7 @@ mod tests {
         std::fs::create_dir_all(&folder).unwrap();
         let cli = crate::manifest::CliRecord {
             version: "0.5.0".into(),
+            executable: None,
             folder_identity: Some(crate::manifest::CliFolderIdentity::from_metadata(&std::fs::symlink_metadata(&folder).unwrap()).unwrap()),
             folder,
             link: backend.paths.cli_bin().join(format!("{APP}-cli")),
@@ -5164,6 +5188,7 @@ mod tests {
         std::fs::create_dir_all(&folder).unwrap();
         let cli = crate::manifest::CliRecord {
             version: "0.5.0".into(),
+            executable: None,
             folder_identity: Some(crate::manifest::CliFolderIdentity::from_metadata(&std::fs::symlink_metadata(&folder).unwrap()).unwrap()),
             folder,
             link: backend.paths.cli_bin().join(format!("{APP}-cli")),
@@ -5278,6 +5303,7 @@ mod tests {
             std::fs::create_dir_all(&folder).unwrap();
             let cli = crate::manifest::CliRecord {
                 version: "0.5.0".into(),
+                executable: None,
                 folder_identity: Some(crate::manifest::CliFolderIdentity::from_metadata(&std::fs::symlink_metadata(&folder).unwrap()).unwrap()),
                 folder,
                 link: backend.paths.cli_bin().join(format!("{APP}-cli")),
@@ -7191,6 +7217,29 @@ prerelease = true
         backend.poll();
         assert!(!backend.shared.report_download(APP, revision, None, None, (None, Some(PausedDownload { done: 1, total: size })), false));
         assert!(!backend.poll().iter().any(|event| matches!(event, Event::CliPaused { app, .. } if app == APP)));
+    }
+
+    #[test]
+    fn a_discard_for_the_previous_card_never_deletes_the_new_release() {
+        for queued in [false, true] {
+            let dir = tempfile::tempdir().unwrap();
+            let mut backend = backend(dir.path(), Platform { os: Os::MacOs, arch: Arch::Arm64 }, None);
+            system_installs(&backend, vec![PackageKind::Dmg]);
+            let old = keep_file(&backend);
+            assert_eq!(ready(&mut backend), Some(true));
+            backend.shared.store_latest(APP, &stable("0.6.0"));
+            let new = keep_file(&backend);
+            assert_ne!(old, new);
+            if queued {
+                report_partial(CraftApp::by_id(APP).unwrap(), &backend.shared, &backend.paths, backend.platform);
+            }
+            backend.spawn = Arc::new(|work| work());
+            backend.send(Command::Cancel { app: APP.into() });
+            assert_eq!(last_ready(backend.poll()), Some(true));
+            assert!(old.exists() && new.exists());
+            backend.send(Command::Cancel { app: APP.into() });
+            assert!(old.exists() && !new.exists());
+        }
     }
 
     #[test]

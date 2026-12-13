@@ -240,7 +240,11 @@ pub mod macos {
         read_with_release(app, path, None)
     }
 
-    pub(super) fn read_with_release(app: &CraftApp, path: &Path, recorded: Option<(&crate::manifest::MacExecutable, &str)>) -> Option<Installed> {
+    pub(super) fn read_with_release(
+        app: &CraftApp,
+        path: &Path,
+        recorded: Option<(&crate::manifest::ExecutableIdentity, &str)>,
+    ) -> Option<Installed> {
         let plist = plist::Value::from_file(path.join("Contents/Info.plist")).ok()?;
         let dict = plist.as_dictionary()?;
         // Its current bundle id or an older one (SolidCraft was ai.storyteller.solidcraft).
@@ -257,7 +261,7 @@ pub mod macos {
             && let Some((executable, release)) = recorded
             && let Some(release) = version::parse(release)
             && version.as_ref() == Some(&version::Version::new(release.major, release.minor, release.patch))
-            && crate::manifest::MacExecutable::read(path, dict).as_ref() == Some(executable)
+            && crate::manifest::ExecutableIdentity::read(path, dict).as_ref() == Some(executable)
         {
             version = Some(release);
         }
