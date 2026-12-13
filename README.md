@@ -163,6 +163,10 @@ Tools stay under `~/Library/Application Support/ArtCraft Launcher/cli/`. Setting
 the shared `bin` folder to `PATH`. Portable mode and the separate Developer Builds channel do not
 install these tools.
 
+When AI agents are enabled, the MCP gateway uses the matching managed tool. If the launcher
+can't verify it, the app stays off the list even if another tool sits beside the app. Repair
+the managed tool or uninstall it to let the launcher look beside the app again.
+
 The launcher writes its log to `logs/artcraft-launcher.log` in its data folder
 (`~/.local/share/artcraft-launcher` on Linux, `~/Library/Application Support/ArtCraft Launcher`
 on macOS, `%LOCALAPPDATA%\ArtCraft Launcher` on Windows, `ArtCraftLauncherData` beside the
