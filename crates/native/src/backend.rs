@@ -3294,7 +3294,8 @@ fn planned_download(
     let release = shared.latest.lock().unwrap_or_else(PoisonError::into_inner).get(app.id).cloned()?;
     let existing = shared.installed.lock().unwrap_or_else(PoisonError::into_inner).get(app.id).cloned();
     let record = shared.manifest.lock().unwrap_or_else(PoisonError::into_inner).apps.get(app.id).cloned();
-    let (asset, kind) = planned_asset(app, &release, platform?, options, existing.as_ref(), record.as_ref())?;
+    // Recovery and installability must agree on the package formats available to this backend.
+    let (asset, kind) = planned_asset_on(app, &release, platform?, options, (existing.as_ref(), record.as_ref()), Some(&shared.system_kinds()))?;
     artcraft_launcher_core::release::valid_file_name(&asset.name).then(|| (install::download_path(paths, &asset), kind, asset.size))
 }
 
@@ -7098,6 +7099,7 @@ prerelease = true
         let platform = Platform { os: Os::MacOs, arch: Arch::Arm64 };
         let dir = tempfile::tempdir().unwrap();
         let mut backend = backend(dir.path(), platform, None);
+        system_installs(&backend, vec![PackageKind::Dmg]);
         let app = CraftApp::by_id(APP).unwrap();
         let body = vec![b'x'; 2 << 20];
         let size = body.len() as u64;
@@ -7195,6 +7197,7 @@ prerelease = true
     fn unknown_size_release_page_caches_offer_cli_and_gui_recovery_with_exact_discard_targets() {
         let dir = tempfile::tempdir().unwrap();
         let mut backend = backend(dir.path(), Platform { os: Os::MacOs, arch: Arch::Arm64 }, None);
+        system_installs(&backend, vec![PackageKind::Dmg]);
         let cli_name = format!("{APP}-cli-0.5.0-macos-universal.zip");
         let gui_name = format!("{APP}-0.5.0-macos-universal.dmg");
         let sums = [("0".repeat(64), cli_name.clone()), ("0".repeat(64), gui_name.clone())];
