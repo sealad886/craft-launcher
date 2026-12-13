@@ -944,7 +944,7 @@ impl NativeBackend {
             // Local MCP state: which installed apps can be exposed + the unified bridge.
             {
                 let _mcp = MCP_WORK.lock().unwrap_or_else(PoisonError::into_inner);
-                shared.emit(mcp_state(&shared));
+                shared.emit(mcp_state(&shared, &paths));
             }
             drop(busy);
         });
@@ -4369,7 +4369,8 @@ impl Backend for NativeBackend {
                 // Detection can run package-manager queries for seconds (flatpak on Linux):
                 // never on the UI thread that sends commands.
                 let shared = self.shared.clone();
-                std::thread::spawn(move || run_mcp(&shared, cmd));
+                let paths = self.paths.clone();
+                std::thread::spawn(move || run_mcp(&shared, &paths, cmd));
             }
         }
     }
@@ -4416,8 +4417,8 @@ impl Backend for NativeBackend {
 }
 
 /// The AI agents state, from a fresh detection of the installed apps.
-fn mcp_state(shared: &Shared) -> Event {
-    mcp_state_for(&detected_apps(shared))
+fn mcp_state(shared: &Shared, paths: &Paths) -> Event {
+    mcp_state_for(&detected_apps(shared, paths))
 }
 
 /// [`mcp_state`] for apps already detected.
@@ -4431,9 +4432,9 @@ static MCP_WORK: Mutex<()> = Mutex::new(());
 
 /// One AI agents command, on a worker thread: detection can run package-manager queries for
 /// seconds (flatpak on Linux). Commands run one at a time; the new state is sent when done.
-fn run_mcp(shared: &Shared, cmd: Command) {
+fn run_mcp(shared: &Shared, paths: &Paths, cmd: Command) {
     let _guard = MCP_WORK.lock().unwrap_or_else(PoisonError::into_inner);
-    let apps = detected_apps(shared);
+    let apps = detected_apps(shared, paths);
     let result = match cmd {
         Command::McpSetAgents { enabled } => crate::agents::set_enabled(enabled, &apps),
         // Refused here too, so no other sender of the command can change what the page cannot.
@@ -4450,10 +4451,10 @@ fn run_mcp(shared: &Shared, cmd: Command) {
 }
 
 /// The installed apps with their MCP commands, from a fresh detection snapshot.
-fn detected_apps(shared: &Shared) -> Vec<crate::agents::AppEntry> {
+fn detected_apps(shared: &Shared, paths: &Paths) -> Vec<crate::agents::AppEntry> {
     let manifest = shared.manifest.lock().unwrap_or_else(PoisonError::into_inner).clone();
     let snapshot = shared.host.snapshot();
-    crate::agents::installed_apps(|app| shared.host.detect(app, &manifest, &snapshot))
+    crate::agents::installed_apps_with(|app| shared.host.detect(app, &manifest, &snapshot), Some((paths, &manifest)))
 }
 
 /// Moving a per-user Windows Installer copy to another folder.

@@ -224,12 +224,30 @@ pub fn unregister(config: &Path, gateway: &Path) -> Result<(), String> {
 /// Every installed Craft app with a usable MCP command, in suite order.
 /// The backend supplies detection so tests can substitute their own installed copies.
 pub fn installed_apps(detect: impl Fn(&CraftApp) -> Option<artcraft_launcher_core::Installed>) -> Vec<AppEntry> {
+    installed_apps_with(detect, None)
+}
+
+pub(crate) fn installed_apps_with(
+    detect: impl Fn(&CraftApp) -> Option<artcraft_launcher_core::Installed>,
+    _managed: Option<(&crate::paths::Paths, &crate::manifest::Manifest)>,
+) -> Vec<AppEntry> {
     #[cfg(target_os = "linux")]
     let previous = mcp_dir().map(|dir| found_before(&dir)).unwrap_or_default();
     artcraft_launcher_core::SUITE
         .iter()
         .filter_map(|app| {
             let installed = detect(app)?;
+            #[cfg(target_os = "macos")]
+            if installed.source == artcraft_launcher_core::InstallSource::MacApp
+                && let Some((paths, manifest)) = _managed
+                && let Some(record) = manifest.cli.get(app.id)
+            {
+                if manifest.cli_pending.get(app.id) == Some(record) {
+                    return None;
+                }
+                let command = crate::install::cli_tool::managed_command(paths, app, record, installed.version.as_ref()?)?;
+                return Some(command_entry(app, command));
+            }
             #[cfg(target_os = "linux")]
             if installed.source == artcraft_launcher_core::InstallSource::Flatpak {
                 // The MCP gateway starts on the host and needs an absolute host path.
@@ -248,7 +266,11 @@ pub fn installed_apps(detect: impl Fn(&CraftApp) -> Option<artcraft_launcher_cor
 
 fn native_entry(app: &CraftApp, location: &str) -> Option<AppEntry> {
     let command = cli_path_for(location, app).filter(|path| path.is_absolute())?;
-    Some(AppEntry { id: app.id.into(), name: app.name.into(), command, args: vec!["mcp".into()] })
+    Some(command_entry(app, command))
+}
+
+fn command_entry(app: &CraftApp, command: PathBuf) -> AppEntry {
+    AppEntry { id: app.id.into(), name: app.name.into(), command, args: vec!["mcp".into()] }
 }
 
 #[cfg(target_os = "linux")]

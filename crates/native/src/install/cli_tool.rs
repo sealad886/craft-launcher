@@ -136,6 +136,19 @@ fn ensure_ours(paths: &Paths, app: &CraftApp, existing: Option<&CliRecord>) -> R
     Ok(identity)
 }
 
+/// Publish the stable executable path, never an arbitrary target from the install record or PATH.
+#[cfg(target_os = "macos")]
+pub(crate) fn managed_command(paths: &Paths, app: &CraftApp, record: &CliRecord, installed: &version::Version) -> Option<PathBuf> {
+    use std::os::unix::fs::PermissionsExt;
+    if &version::parse(&record.version)? != installed || !paths.data.is_absolute() {
+        return None;
+    }
+    ensure_ours(paths, app, Some(record)).ok()??;
+    let command = record.folder.join(binary_name(app));
+    let meta = std::fs::symlink_metadata(&command).ok()?;
+    (meta.is_file() && meta.permissions().mode() & 0o111 != 0 && super::macos::signed_by(&command, app.mac_team?)).then_some(command)
+}
+
 /// Only the exact command target belongs to this app. A missing link can be created.
 fn link_is_ours(link: &Path, target: &Path) -> Option<bool> {
     match std::fs::read_link(link) {
@@ -1342,6 +1355,22 @@ mod tests {
         let mut manifest = crate::manifest::Manifest::default();
         let mut existing: Option<CliRecord> = None;
         let stable_link = paths.cli_bin().join("pdfcraft-cli");
+        let discover = |manifest: &crate::manifest::Manifest, version: &str| {
+            crate::agents::installed_apps_with(
+                |candidate| {
+                    (candidate.id == app().id).then(|| artcraft_launcher_core::Installed {
+                        source: artcraft_launcher_core::InstallSource::MacApp,
+                        version: version::parse(version),
+                        location: dir.path().join("PdfCraft.app").display().to_string(),
+                        package: None,
+                        externally_managed: false,
+                        origin: None,
+                        installation: None,
+                    })
+                },
+                Some((&paths, manifest)),
+            )
+        };
         for _ in 0..2 {
             let record = super::place(app(), "0.20.0", &zip, &paths, existing.as_ref(), &mut crate::process::run_with_output, &mut |record| {
                 let mut proposed = manifest.clone();
@@ -1354,6 +1383,11 @@ mod tests {
             assert_eq!(record.link, stable_link);
             assert_eq!(std::fs::read_link(&stable_link).unwrap(), record.folder.join("pdfcraft-cli"));
             assert_eq!(crate::manifest::Manifest::load(&paths.manifest()).cli.get(app().id), Some(&record));
+            let services = discover(&manifest, "0.20.0");
+            assert_eq!(services.len(), 1);
+            assert_eq!(services[0].command, record.folder.join("pdfcraft-cli"));
+            assert_eq!(services[0].args, ["mcp"]);
+            assert!(discover(&manifest, "0.21.0").is_empty());
             let output = crate::process::run_with_output(stable_link.to_str().unwrap(), &["--version"], TIMEOUT).unwrap();
             assert!(output.success, "{}: {}", output.status, output.stderr);
             assert!(output.stdout.split_whitespace().any(|part| part == "0.20.0"), "{}", output.stdout);
@@ -1362,6 +1396,7 @@ mod tests {
         }
         let record = existing.unwrap();
         remove(&paths, app(), &record).unwrap();
+        assert!(discover(&manifest, "0.20.0").is_empty());
         manifest.cli.remove(app().id);
         manifest.save(&paths.manifest()).unwrap();
         assert!(!record.folder.exists());
