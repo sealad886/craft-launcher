@@ -1023,3 +1023,5 @@ stencilcraft	Vinyl, stencil and laser cut studio	贴纸、镂空模板与激光�
 	Wait for the current operation to finish before uninstalling.	Wait for the current operation to finish before uninstalling.
 @msg	Wait for the current operation to finish before managing the command-line tool.	Wait for the current operation to finish before managing the command-line tool.
 @msg	ArtCraft Launcher couldn't verify that it installed the folder at {path}. Move the folder aside, then retry.	ArtCraft Launcher couldn't verify that it installed the folder at {path}. Move the folder aside, then retry.
+@msg	Choose a folder outside the launcher's command-line tools folder.	Choose a folder outside the launcher's command-line tools folder.
+@msg	The command-line tools folder contains an app or downloads. Move them before trying again.	The command-line tools folder contains an app or downloads. Move them before trying again.

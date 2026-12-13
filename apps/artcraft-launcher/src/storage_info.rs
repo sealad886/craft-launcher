@@ -192,7 +192,7 @@ fn move_downloads(paths: &Paths, to_parent: Option<&Path>) -> Result<(), String>
     // Checked before a file is copied: a folder the launcher will not adopt (a link) must not
     // be left holding copies of the downloads.
     if let Some(parent) = to_parent {
-        artcraft_launcher_native::paths::downloads_under(parent)?;
+        paths.downloads_under(parent)?;
     }
     let copied = storage::copy_downloads(&from, &to)?;
     paths.choose_downloads(to_parent)?;
@@ -380,12 +380,14 @@ mod tests {
         std::fs::create_dir_all(paths.manifest().parent().unwrap()).unwrap();
         manifest.save(&paths.manifest()).unwrap();
 
-        // Around the app, and inside the app's own folder.
-        for parent in [&picked, &app] {
+        let cli = paths.cli().join("photocraft");
+        std::fs::create_dir_all(&cli).unwrap();
+        for parent in [&picked, &app, &cli] {
             assert!(move_downloads(&paths, Some(parent)).is_err(), "{}", parent.display());
             assert_eq!(paths.downloads(), paths.default_downloads());
             assert!(paths.downloads().join("app.msi").exists(), "nothing was copied away");
             assert_eq!(std::fs::read_dir(&app).unwrap().count(), 1, "nothing was copied in");
+            assert!(std::fs::read_dir(&cli).unwrap().next().is_none());
         }
     }
 

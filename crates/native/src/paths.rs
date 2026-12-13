@@ -77,7 +77,7 @@ impl Paths {
                 _ => return Ok(self.default_downloads()),
             }
         };
-        let folder = downloads_under(parent)?;
+        let folder = self.downloads_under(parent)?;
         std::fs::create_dir_all(&folder).map_err(|e| format!("couldn't create {} ({e})", folder.display()))?;
         let text = folder.to_str().ok_or("the folder's path isn't valid Unicode")?;
         write_atomic(&choice, text.as_bytes())?;
@@ -138,6 +138,20 @@ impl Paths {
     /// Where command-line tools are installed: `<data>/cli/<app>` (each replaced whole on an update).
     pub fn cli(&self) -> PathBuf {
         self.data.join("cli")
+    }
+
+    /// The CLI installer replaces whole directories, so they cannot also hold apps or downloads.
+    pub(crate) fn outside_cli(&self, folder: &std::path::Path) -> Result<(), String> {
+        if crate::relocate::within(folder, &self.cli()) {
+            return Err("Choose a folder outside the launcher's command-line tools folder.".into());
+        }
+        Ok(())
+    }
+
+    pub fn downloads_under(&self, parent: &std::path::Path) -> Result<PathBuf, String> {
+        let folder = downloads_under(parent)?;
+        self.outside_cli(&folder)?;
+        Ok(folder)
     }
 
     /// Links to every installed command-line tool: one folder to put on `PATH`.

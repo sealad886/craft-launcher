@@ -2596,7 +2596,11 @@ fn install_cli_tool(
         if crate::paths::portable_root().is_some() {
             return Err("command-line tools aren't installed in portable mode".into());
         }
-        let existing = shared.manifest.lock().unwrap_or_else(PoisonError::into_inner).cli.get(app.id).cloned();
+        let existing = {
+            let manifest = shared.manifest.lock().unwrap_or_else(PoisonError::into_inner);
+            check_cli_storage(paths, &manifest, app)?;
+            manifest.cli.get(app.id).cloned()
+        };
         let Some(asset) = install::cli_tool::asset(app, release, platform) else {
             return Err(match existing {
                 Some(old) => format!("this release has no command-line tool; the installed tool stays at {}", old.version),
@@ -2722,6 +2726,15 @@ fn recorded_app_is_absent(app: &CraftApp, record: &crate::manifest::Record) -> R
     }
 }
 
+#[cfg(unix)]
+fn check_cli_storage(paths: &Paths, manifest: &Manifest, app: &CraftApp) -> Result<(), String> {
+    let folder = paths.cli().join(app.id);
+    if crate::relocate::within(&paths.downloads(), &folder) || manifest.apps.values().any(|record| crate::relocate::overlaps(record, &folder)) {
+        return Err("The command-line tools folder contains an app or downloads. Move them before trying again.".into());
+    }
+    Ok(())
+}
+
 /// Removes the command-line tool the launcher installed for `id`, and its record. Whether the
 /// manifest changed. A tool that can't be removed keeps its record, so a later removal can try again.
 #[cfg_attr(not(unix), allow(unused_variables))]
@@ -2729,6 +2742,7 @@ fn remove_cli_tool(paths: &Paths, manifest: &mut crate::manifest::Manifest, app:
     let Some(record) = manifest.cli.get(app.id) else { return Ok(false) };
     #[cfg(unix)]
     {
+        check_cli_storage(paths, manifest, app)?;
         install::cli_tool::remove(paths, app, record)?;
         manifest.cli.remove(app.id);
         Ok(true)
@@ -4990,6 +5004,26 @@ mod tests {
         };
         let retry = || retry_pending_cli_removal(shared, paths, app, shared.job_revision(APP));
         shared.manifest.lock().unwrap().cli.insert(APP.into(), cli.clone());
+        {
+            let mut manifest = shared.manifest.lock().unwrap();
+            let bundle = folder.join("Other.app");
+            std::fs::create_dir(&bundle).unwrap();
+            manifest.apps.insert(
+                "other".into(),
+                crate::manifest::Record {
+                    version: "1.0.0".into(),
+                    kind: PackageKind::Dmg,
+                    path: bundle.clone(),
+                    installed_at: 1,
+                    files: vec![],
+                    needs_root: false,
+                },
+            );
+            assert!(remove_cli_tool(paths, &mut manifest, app).is_err());
+            assert!(bundle.is_dir());
+            std::fs::remove_dir(&bundle).unwrap();
+            manifest.apps.remove("other");
+        }
         retry();
         assert!(folder.exists(), "unmarked tools stay");
         let old = crate::manifest::CliRecord { installed_at: 0, ..cli.clone() };

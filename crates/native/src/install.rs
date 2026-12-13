@@ -253,7 +253,7 @@ fn install_at_with_profile(
     #[cfg_attr(not(any(target_os = "linux", windows)), allow(unused_mut, unused_variables))]
     let mut batch = BatchPlace(job.batch.take());
     #[allow(unused_variables)]
-    let destination = destination(app, kind, existing, previous, job.install_locations)?;
+    let destination = destination(app, kind, existing, previous, job.install_locations, job.paths)?;
     #[cfg(windows)]
     let destination = msi_update_folder(app, kind, existing, destination);
     if let Some(inst) = existing
@@ -619,7 +619,7 @@ pub fn occupied(
     if existing.is_some() || previous.is_some() {
         return Ok(None);
     }
-    let folder = destination(app, kind, None, None, locations)?;
+    let folder = destination(app, kind, None, None, locations, paths)?;
     let target = match kind {
         PackageKind::Msi => folder,
         PackageKind::PortableZip => Some(folder.unwrap_or_else(|| paths.apps()).join(app.id)),
@@ -660,6 +660,7 @@ fn destination(
     existing: Option<&Installed>,
     previous: Option<&Record>,
     locations: &InstallLocations,
+    paths: &Paths,
 ) -> Result<Option<PathBuf>, String> {
     if kind == PackageKind::PortableZip && previous.is_some_and(|record| record.kind == PackageKind::PortableZip) {
         return Ok(None);
@@ -677,6 +678,9 @@ fn destination(
         return Err("custom install folders aren't supported on this system".into());
     }
     let parent = selected_folder(folder, kind != PackageKind::Msi)?;
+    if kind == PackageKind::Dmg {
+        paths.outside_cli(&parent)?;
+    }
     Ok(Some(if kind == PackageKind::Msi { parent.join(app.name) } else { parent }))
 }
 
@@ -3549,6 +3553,7 @@ mod tests {
     #[test]
     fn selected_folders_must_exist_and_leave_no_probe_files() {
         let dir = tempfile::tempdir().unwrap();
+        let paths = Paths::under(dir.path());
         assert_eq!(selected_folder(dir.path().to_str().unwrap(), true).unwrap(), dir.path());
         assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 0);
         #[cfg(unix)]
@@ -3564,11 +3569,11 @@ mod tests {
         assert!(selected_folder("bad\nfolder", true).is_err());
         let app = CraftApp::by_id("photocraft").unwrap();
         let locations = InstallLocations { root: Some(dir.path().display().to_string()), ..Default::default() };
-        assert_eq!(destination(app, PackageKind::Msi, None, None, &locations).unwrap(), Some(dir.path().join("PhotoCraft")));
-        assert_eq!(destination(app, PackageKind::PortableZip, None, None, &locations).unwrap(), Some(dir.path().to_path_buf()));
+        assert_eq!(destination(app, PackageKind::Msi, None, None, &locations, &paths).unwrap(), Some(dir.path().join("PhotoCraft")));
+        assert_eq!(destination(app, PackageKind::PortableZip, None, None, &locations, &paths).unwrap(), Some(dir.path().to_path_buf()));
         let old = record("0.5.0", PackageKind::PortableZip, dir.path().join("PhotoCraft/photocraft.exe"), vec![], false);
         let unavailable = InstallLocations { root: Some(dir.path().join("missing").display().to_string()), ..Default::default() };
-        assert_eq!(destination(app, PackageKind::PortableZip, None, Some(&old), &unavailable).unwrap(), None);
+        assert_eq!(destination(app, PackageKind::PortableZip, None, Some(&old), &unavailable, &paths).unwrap(), None);
         let msi = Installed {
             version: None,
             source: InstallSource::Msi,
@@ -3578,13 +3583,17 @@ mod tests {
             origin: None,
             installation: None,
         };
-        assert_eq!(destination(app, PackageKind::Msi, Some(&msi), Some(&old), &unavailable).unwrap(), Some(dir.path().join("MSI/PhotoCraft")));
-        assert!(destination(app, PackageKind::TarGz, None, None, &locations).unwrap_err().contains("aren't supported"));
+        assert_eq!(
+            destination(app, PackageKind::Msi, Some(&msi), Some(&old), &unavailable, &paths).unwrap(),
+            Some(dir.path().join("MSI/PhotoCraft"))
+        );
+        assert!(destination(app, PackageKind::TarGz, None, None, &locations, &paths).unwrap_err().contains("aren't supported"));
     }
 
     #[test]
     fn updates_stay_beside_the_launchers_copy_and_new_installs_use_the_chosen_folder() {
         let dir = tempfile::tempdir().unwrap();
+        let paths = Paths::under(dir.path());
         let app = CraftApp::by_id("photocraft").unwrap();
         let path = dir.path().join("old.AppImage");
         let rec = record("0.5.0", PackageKind::AppImage, path.clone(), vec![], false);
@@ -3609,12 +3618,23 @@ mod tests {
         let chosen = dir.path().join("New apps");
         std::fs::create_dir(&chosen).unwrap();
         let mut locations = InstallLocations { root: Some(chosen.display().to_string()), ..Default::default() };
-        assert_eq!(destination(app, PackageKind::AppImage, Some(&launcher), Some(&rec), &locations).unwrap(), Some(dir.path().into()));
-        assert_eq!(destination(app, PackageKind::AppImage, Some(&users), None, &locations).unwrap(), None);
+        assert_eq!(destination(app, PackageKind::AppImage, Some(&launcher), Some(&rec), &locations, &paths).unwrap(), Some(dir.path().into()));
+        assert_eq!(destination(app, PackageKind::AppImage, Some(&users), None, &locations, &paths).unwrap(), None);
         if !process::in_sandbox() {
-            assert_eq!(destination(app, PackageKind::AppImage, None, None, &locations).unwrap(), Some(chosen.clone()));
+            assert_eq!(destination(app, PackageKind::AppImage, None, None, &locations, &paths).unwrap(), Some(chosen.clone()));
             locations.per_app.insert(app.id.into(), dir.path().display().to_string());
-            assert_eq!(destination(app, PackageKind::Dmg, None, None, &locations).unwrap(), Some(dir.path().into()));
+            assert_eq!(destination(app, PackageKind::Dmg, None, None, &locations, &paths).unwrap(), Some(dir.path().into()));
+            let cli = paths.cli().join("pdfcraft");
+            std::fs::create_dir_all(&cli).unwrap();
+            locations.per_app.insert(app.id.into(), cli.display().to_string());
+            assert!(destination(app, PackageKind::Dmg, None, None, &locations, &paths).is_err());
+            #[cfg(unix)]
+            {
+                let alias = dir.path().join("alias");
+                std::os::unix::fs::symlink(cli, &alias).unwrap();
+                locations.per_app.insert(app.id.into(), alias.display().to_string());
+                assert!(destination(app, PackageKind::Dmg, None, None, &locations, &paths).is_err());
+            }
         }
     }
 
