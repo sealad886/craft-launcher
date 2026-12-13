@@ -15,7 +15,8 @@ pub(crate) fn official_name_matches(id: &str, name: &str) -> bool {
 pub(crate) fn valid_icon_key(id: &str, digest: &str) -> bool {
     id.len() <= 80
         && id.starts_with(|c: char| c.is_ascii_lowercase())
-        && id != "artcraft-launcher"
+        // App folders live beside the shared command links in cli/bin.
+        && !matches!(id, "artcraft-launcher" | "bin")
         && id.bytes().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-')
         && digest.len() == 64
         && digest.bytes().all(|c| c.is_ascii_hexdigit())
@@ -29,7 +30,7 @@ mod tests {
     fn catalog_file_names_require_an_app_id_and_a_digest() {
         let digest = "ab".repeat(32);
         assert!(valid_icon_key("sample-2", &digest));
-        for id in ["", "artcraft-launcher", "sample/2", "sample\\2", "sample\n2", "sample\"2"] {
+        for id in ["", "artcraft-launcher", "bin", "sample/2", "sample\\2", "sample\n2", "sample\"2"] {
             assert!(!valid_icon_key(id, &digest));
         }
         assert!(!valid_icon_key("sample-2", &format!("/{}", &digest[1..])));
