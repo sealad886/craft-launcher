@@ -6,7 +6,7 @@
 use crate::manifest::{Manifest, Record};
 use crate::nightly_fs::{Dir, Identity, relative};
 use crate::nightly_profile::Adapter;
-use crate::paths::Paths;
+use crate::paths::{LockGuard, Paths};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs::File;
@@ -74,17 +74,6 @@ pub(crate) struct Lease {
     _lock: LockGuard,
     // Only this live lease can reconcile an append it attempted. Restart stays strict.
     unreconciled_append: Mutex<Option<String>>,
-}
-
-struct LockGuard(File);
-impl Drop for LockGuard {
-    fn drop(&mut self) {
-        // A concurrent fork can retain our CLOEXEC file description until exec. Retire
-        // this operation's lock now, rather than waiting for that last copy to close.
-        if let Err(error) = self.0.unlock() {
-            log::warn!("couldn't release the private Nightly lock: {error}");
-        }
-    }
 }
 
 fn lock(directory: &Dir, name: &str) -> Result<LockGuard, String> {

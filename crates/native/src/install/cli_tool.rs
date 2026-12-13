@@ -22,7 +22,7 @@ use artcraft_launcher_core::{CraftApp, version};
 
 use super::{Job, bind_download_url, download};
 use crate::manifest::{CliFolderIdentity, CliRecord};
-use crate::paths::Paths;
+use crate::paths::{LockGuard, Paths};
 use crate::process::RunOutput;
 
 const CODESIGN: &str = "/usr/bin/codesign";
@@ -241,12 +241,12 @@ pub(super) fn place(
         persist(&swap.next).map_err(|e| format!("couldn't save the command-line tool's record ({e})"))
     })();
     if let Err(error) = result {
-        if let Err(restore) = swap.finish(paths, app, existing, &pending, &journal) {
+        if let Err(restore) = swap.finish(paths, app, existing, &pending, &journal.0) {
             return Err(format!("{error}; {restore}; recovery files were kept at {}", swap.stage.display()));
         }
         return Err(error);
     }
-    if let Err(error) = swap.finish(paths, app, Some(&swap.next), &pending, &journal) {
+    if let Err(error) = swap.finish(paths, app, Some(&swap.next), &pending, &journal.0) {
         log::warn!("couldn't clean up the command-line tool's completed installation: {error}");
     }
     Ok(swap.next)
@@ -290,13 +290,13 @@ fn pending_path(paths: &Paths, app: &CraftApp) -> PathBuf {
 }
 
 impl Swap {
-    fn publish(&self, path: &Path) -> Result<File, String> {
+    fn publish(&self, path: &Path) -> Result<LockGuard, String> {
         let mut file = tempfile::NamedTempFile::new_in(&self.stage).map_err(|e| e.to_string())?;
         serde_json::to_writer(&mut file, self).map_err(|e| e.to_string())?;
         file.flush().map_err(|e| e.to_string())?;
         file.as_file().try_lock().map_err(|e| e.to_string())?;
         file.as_file().sync_all().map_err(|e| e.to_string())?;
-        file.persist_noclobber(path).map_err(|e| format!("couldn't save recovery information at {} ({e})", path.display()))
+        file.persist_noclobber(path).map(LockGuard).map_err(|e| format!("couldn't save recovery information at {} ({e})", path.display()))
     }
 
     fn next_identity(&self) -> Result<&CliFolderIdentity, String> {
@@ -395,17 +395,18 @@ fn recover(paths: &Paths, app: &CraftApp, existing: Option<&CliRecord>, installi
         .map_err(|e| format!("couldn't open recovery information at {} ({e})", pending.display()))?
         .into();
     journal.try_lock().map_err(|e| format!("couldn't lock recovery information at {} ({e})", pending.display()))?;
-    if !same_file(&pending, &journal)? {
+    let journal = LockGuard(journal);
+    if !same_file(&pending, &journal.0)? {
         return Err(format!("the recovery information at {} changed, so it was left alone", pending.display()));
     }
     const LIMIT: u64 = 32 * 1024;
     let mut bytes = Vec::new();
-    (&journal).take(LIMIT + 1).read_to_end(&mut bytes).map_err(|e| e.to_string())?;
+    (&journal.0).take(LIMIT + 1).read_to_end(&mut bytes).map_err(|e| e.to_string())?;
     if bytes.len() as u64 > LIMIT {
         return Err("the command-line tool's recovery record is too large".into());
     }
     let swap: Swap = serde_json::from_slice(&bytes).map_err(|e| format!("couldn't read recovery information at {} ({e})", pending.display()))?;
-    swap.finish(paths, app, existing, &pending, &journal)
+    swap.finish(paths, app, existing, &pending, &journal.0)
 }
 
 /// Extracts regular files into fresh staging, bounding metadata and actual expanded bytes before replacement.
@@ -1133,6 +1134,9 @@ mod tests {
         };
         let pending = pending_path(&paths, app());
         let journal = swap.publish(&pending).unwrap();
+        // Model a concurrent fork retaining the descriptor until exec.
+        let retained = journal.0.try_clone().unwrap();
+        assert!(recover(&paths, app(), Some(&old), true).is_err());
         move_folder(&old.folder, &stage.join("old"), old.folder_identity.as_ref().unwrap()).unwrap();
         drop(journal);
         assert!(!old.folder.exists());
@@ -1142,6 +1146,7 @@ mod tests {
         let err = place(app(), "0.20.0", &[("pdfcraft-cli", "new")], "DJ6XS33FX8", &paths, Some(&old), &mut runner("0.20.0", &calls, &[false]))
             .unwrap_err();
         assert!(err.contains("signature integrity"), "{err}");
+        drop(retained);
         assert_eq!(std::fs::read_to_string(&old.link).unwrap(), "old");
         assert!(!stage.exists());
         assert!(!pending.exists());

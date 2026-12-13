@@ -3,6 +3,18 @@
 use std::io::Write;
 use std::path::PathBuf;
 
+pub(crate) struct LockGuard(pub(crate) std::fs::File);
+
+impl Drop for LockGuard {
+    fn drop(&mut self) {
+        // A concurrent fork can retain our CLOEXEC file description until exec. Retire
+        // this operation's lock now, rather than waiting for that last copy to close.
+        if let Err(error) = self.0.unlock() {
+            log::warn!("couldn't release the file lock: {error}");
+        }
+    }
+}
+
 /// The launcher's folders.
 #[derive(Clone, Debug)]
 pub struct Paths {
