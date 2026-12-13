@@ -1,11 +1,11 @@
 # Signed hosted catalog
 
-The launcher bundles `crates/core/catalog.toml`, containing the website's
-`launcher-catalog.toml` data from storytold/artcraft-services#205 with the latest
-compiled display order. The signed website fixture is kept separately under
-`crates/core/tests/fixtures/` with byte-preserving Git attributes for Windows. The core build script
-generates the existing static app/details types from it, keeping first launch
-and offline operation independent of the website.
+The core build script verifies the signed website catalog, then checks install
+identities against the review policy in `crates/core/src/catalog_identity.rs`
+before generating the bundled apps. Community repositories, aliases, and
+publisher identities require a source review. Official names must match their
+IDs after lowercasing and replacing spaces with hyphens. The compiled snapshot
+keeps first launch and offline operation independent of the website.
 
 On the first release check of each process, desktop and web fetch:
 
@@ -17,7 +17,7 @@ TOML bytes, with optional surrounding whitespace. Verification uses the SPKI
 PEM public key in `crates/core/assets/launcher-catalog-public-key.pem` before
 parsing. The corresponding private key belongs only in the website's Cloudflare
 build secret `LAUNCHER_CATALOG_SIGNING_KEY`. It is never read or bundled by the
-launcher. The checked-in signature fixture is public test data, not a secret.
+launcher.
 
 Desktop stores the TOML and signature together in an atomic
 `launcher-catalog.json` beside the release-feed cache. Web uses the browser's

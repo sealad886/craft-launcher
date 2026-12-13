@@ -330,7 +330,8 @@ fn valid_record(r: &Record) -> bool {
         {
             return false;
         }
-    } else if r.kind != "official"
+    } else if !crate::catalog_inputs::official_name_matches(&r.id, &r.name)
+        || r.kind != "official"
         || r.repo != format!("storytold/{}", r.id)
         || r.publisher != "ArtCraft"
         || r.msi_publisher.is_some()
@@ -493,6 +494,10 @@ mod tests {
     fn future_official_app_needs_no_launcher_release_but_stays_within_policy() {
         let mut r = future_app();
         assert!(valid_record(&r));
+        r.name = "PhotoCraft".into();
+        r.mac_bundle_name = Some(r.name.clone());
+        assert!(!valid_record(&r));
+        r = future_app();
         r.id = "../escape".into();
         assert!(!valid_record(&r));
         r = future_app();

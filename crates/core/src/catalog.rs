@@ -161,9 +161,7 @@ const fn app(
 // The bundled suite, in website display order, then the approved community apps.
 include!(concat!(env!("OUT_DIR"), "/catalog.rs"));
 
-/// The Apple Developer team that signs every official Craft App and ArtCraft Launcher (Learning
-/// Machines LLC): the macOS side of the Windows publisher check.
-pub const ARTCRAFT_TEAM_ID: &str = "DJ6XS33FX8";
+pub use crate::catalog_inputs::ARTCRAFT_TEAM_ID;
 
 /// ArtCraft's website.
 pub const WEBSITE_URL: &str = "https://getartcraft.com";

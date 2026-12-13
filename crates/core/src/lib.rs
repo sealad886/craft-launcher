@@ -9,6 +9,8 @@
 pub mod ai_connections;
 pub mod args;
 pub mod catalog;
+#[cfg(test)]
+mod catalog_identity;
 mod catalog_inputs;
 pub mod details;
 pub mod distro;

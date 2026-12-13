@@ -11,6 +11,8 @@ use ed25519_dalek::{Signature, VerifyingKey, pkcs8::DecodePublicKey};
 use serde::Deserialize;
 use sha2::{Digest as _, Sha256};
 
+#[path = "src/catalog_identity.rs"]
+mod catalog_identity;
 #[path = "src/catalog_inputs.rs"]
 mod catalog_inputs;
 
@@ -28,27 +30,13 @@ struct Manifest {
 
 #[derive(Deserialize)]
 struct App {
-    id: String,
-    name: String,
+    #[serde(flatten)]
+    identity: catalog_identity::Identity,
     tagline: String,
     color: [u8; 3],
     ink_light: [u8; 3],
     ink_dark: [u8; 3],
-    repo: String,
-    former_repo: Option<String>,
-    #[serde(default)]
-    former_ids: Vec<String>,
-    #[serde(default)]
-    former_names: Vec<String>,
-    kind: String,
-    publisher: String,
-    msi_publisher: Option<String>,
-    bundle: Option<String>,
-    #[serde(default)]
-    former_bundles: Vec<String>,
     site: Option<String>,
-    mac_team: Option<String>,
-    mac_bundle_name: Option<String>,
     icon_url: String,
     icon_sha256: String,
     details: Option<Details>,
@@ -200,7 +188,7 @@ fn load_verified_icon(agent: &ureq::Agent, cache: &Path, app: &App) -> Result<Ve
     if let Ok(override_dir) = env::var("ARTCRAFT_CATALOG_DIR")
         && !override_dir.trim().is_empty()
     {
-        let candidate = PathBuf::from(override_dir).join("launcher-app-icons").join(format!("{}-{}.png", app.id, app.icon_sha256));
+        let candidate = PathBuf::from(override_dir).join("launcher-app-icons").join(format!("{}-{}.png", app.identity.id, app.icon_sha256));
         if let Ok(bytes) = fs::read(&candidate)
             && sha256_hex(&bytes) == app.icon_sha256
         {
@@ -210,7 +198,7 @@ fn load_verified_icon(agent: &ureq::Agent, cache: &Path, app: &App) -> Result<Ve
 
     let bytes = fetch_bytes(agent, &app.icon_url, MAX_ICON_BYTES)?;
     if sha256_hex(&bytes) != app.icon_sha256 {
-        return Err(format!("icon SHA-256 mismatch for {} from {}", app.id, app.icon_url).into());
+        return Err(format!("icon SHA-256 mismatch for {} from {}", app.identity.id, app.icon_url).into());
     }
     let _ = fs::create_dir_all(&icons_cache);
     let _ = fs::write(&cached_icon, &bytes);
@@ -219,6 +207,7 @@ fn load_verified_icon(agent: &ureq::Agent, cache: &Path, app: &App) -> Result<Ve
 
 fn main() -> Result<(), Box<dyn Error>> {
     println!("cargo:rerun-if-changed=assets/launcher-catalog-public-key.pem");
+    println!("cargo:rerun-if-changed=src/catalog_identity.rs");
     println!("cargo:rerun-if-changed=src/catalog_inputs.rs");
     println!("cargo:rerun-if-env-changed=ARTCRAFT_CATALOG_DIR");
     println!("cargo:rerun-if-env-changed=ARTCRAFT_CATALOG_CACHE_DIR");
@@ -237,8 +226,15 @@ fn main() -> Result<(), Box<dyn Error>> {
     let (catalog_bytes, sig_bytes) = load_verified_catalog(&agent, &cache, &key)?;
     let catalog_text = std::str::from_utf8(&catalog_bytes)?;
     let manifest: Manifest = toml::from_str(catalog_text)?;
-    if manifest.apps.iter().any(|app| !catalog_inputs::valid_icon_key(&app.id, &app.icon_sha256)) {
+    if manifest.apps.iter().any(|app| !catalog_inputs::valid_icon_key(&app.identity.id, &app.icon_sha256)) {
         return Err("invalid catalog app ID or icon digest".into());
+    }
+
+    let mut ids = std::collections::HashSet::new();
+    for app in &manifest.apps {
+        if !app.identity.approved() || !ids.insert(&app.identity.id) {
+            return Err(format!("unapproved or duplicate install identity for {}", app.identity.id).into());
+        }
     }
 
     fs::write(out.join("catalog.toml"), &catalog_bytes)?;
@@ -248,7 +244,8 @@ fn main() -> Result<(), Box<dyn Error>> {
     fs::create_dir_all(&out_icons)?;
 
     // Installer artwork uses the same verified catalog order, with no hard-coded app list.
-    let installer_apps = manifest.apps.iter().filter(|app| app.kind == "official").map(|app| app.id.as_str()).collect::<Vec<_>>().join("\n");
+    let installer_apps =
+        manifest.apps.iter().filter(|app| app.identity.kind == "official").map(|app| app.identity.id.as_str()).collect::<Vec<_>>().join("\n");
     fs::write(out.join("installer-apps.txt"), installer_apps)?;
     let mut apps = format!("pub const SUITE: [CraftApp; {}] = [\n", manifest.apps.len());
     let count = manifest.apps.iter().filter(|a| a.details.is_some()).count();
@@ -256,42 +253,43 @@ fn main() -> Result<(), Box<dyn Error>> {
     let mut icons = String::from("fn bundled_app_icon_png(id: &str) -> Option<&'static [u8]> {\n    Some(match id {\n");
 
     for app in &manifest.apps {
-        let kind = match app.kind.as_str() {
+        let identity = &app.identity;
+        let kind = match identity.kind.as_str() {
             "official" => "Official",
             "community" => "Community",
-            _ => return Err(format!("unknown app kind for {}", app.id).into()),
+            _ => return Err(format!("unknown app kind for {}", identity.id).into()),
         };
         let icon_bytes = load_verified_icon(&agent, &cache, app)?;
-        let icon_file = format!("{}.png", app.id);
+        let icon_file = format!("{}.png", identity.id);
         fs::write(out_icons.join(&icon_file), &icon_bytes)?;
-        writeln!(icons, "        {:?} => include_bytes!(concat!(env!(\"OUT_DIR\"), \"/app-icons/\", {icon_file:?})),", app.id)?;
+        writeln!(icons, "        {:?} => include_bytes!(concat!(env!(\"OUT_DIR\"), \"/app-icons/\", {icon_file:?})),", identity.id)?;
 
         writeln!(
             apps,
             "CraftApp {{ id: {:?}, name: {:?}, tagline: {:?}, color: {:?}, ink_light: {:?}, ink_dark: {:?}, repo: {:?}, former_repo: {}, former_ids: {}, former_names: {}, kind: AppKind::{kind}, publisher: {:?}, msi_publisher: {}, bundle: {}, former_bundles: {}, site: {}, mac_team: {}, mac_bundle_name: {} }},",
-            app.id,
-            app.name,
+            identity.id,
+            identity.name,
             app.tagline,
             app.color,
             app.ink_light,
             app.ink_dark,
-            app.repo,
-            optional(&app.former_repo),
-            slice(&app.former_ids),
-            slice(&app.former_names),
-            app.publisher,
-            optional(&app.msi_publisher),
-            optional(&app.bundle),
-            slice(&app.former_bundles),
+            identity.repo,
+            optional(&identity.former_repo),
+            slice(&identity.former_ids),
+            slice(&identity.former_names),
+            identity.publisher,
+            optional(&identity.msi_publisher),
+            optional(&identity.bundle),
+            slice(&identity.former_bundles),
             optional(&app.site),
-            optional(&app.mac_team),
-            optional(&app.mac_bundle_name)
+            optional(&identity.mac_team),
+            optional(&identity.mac_bundle_name)
         )?;
         if let Some(d) = &app.details {
             write!(
                 details,
                 "AppDetails {{ id: {:?}, headline: {:?}, about: {:?}, platforms: {:?}, features: &[",
-                app.id, d.headline, d.about, d.platforms
+                identity.id, d.headline, d.about, d.platforms
             )?;
             for f in &d.features {
                 write!(details, "feature({:?}, {:?}),", f.title, f.text)?;

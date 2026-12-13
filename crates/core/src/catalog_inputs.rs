@@ -1,4 +1,16 @@
-//! Catalog fields used as file names by both the build script and runtime.
+//! Catalog input checks used by both the build script and runtime.
+
+/// The Apple Developer team that signs every official Craft App and ArtCraft Launcher (Learning
+/// Machines LLC): the macOS side of the Windows publisher check.
+pub const ARTCRAFT_TEAM_ID: &str = "DJ6XS33FX8";
+
+// Keep future official apps distinct from community apps, legacy IDs and existing bundle names.
+pub(crate) fn official_name_matches(id: &str, name: &str) -> bool {
+    !matches!(id, "solidcraft" | "mailcraft" | "notecraft" | "solvecraft" | "printcraft")
+        && !name.starts_with(' ')
+        && !name.ends_with(' ')
+        && name.to_ascii_lowercase().replace(' ', "-") == id
+}
 
 pub(crate) fn valid_icon_key(id: &str, digest: &str) -> bool {
     id.len() <= 80
