@@ -2490,7 +2490,7 @@ fn run_install(
         let mut m = shared.manifest.lock().unwrap_or_else(PoisonError::into_inner);
         let changed = match new_record {
             Some(r) => {
-                m.apps.insert(app.id.to_string(), r);
+                m.record_app(app.id, r);
                 true
             }
             // Installed the platform's own way: any old launcher record is stale.
@@ -2655,6 +2655,10 @@ fn run_uninstall(
     let mut updated = manifest.clone();
     let released = !cli_only && updated.releases.remove(app.id).is_some();
     let removed_app = !cli_only && updated.apps.remove(app.id).is_some();
+    #[cfg(target_os = "macos")]
+    if removed_app {
+        updated.mac_prereleases.remove(app.id);
+    }
     let removed_cli = if handles_cli { remove_cli_tool(paths, &mut updated, app) } else { Ok(false) };
     let removed = if cli_only { format!("{} command-line tool was removed", app.name) } else { format!("{} was removed", app.name) };
     if handles_cli && removed_cli.is_ok() {

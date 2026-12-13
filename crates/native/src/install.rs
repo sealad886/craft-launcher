@@ -2418,7 +2418,7 @@ pub mod macos {
             let _ = std::fs::remove_dir(&mount);
             return Err(format!("couldn't open the disk image: {reason}"));
         }
-        let result = copy_app(app, &mount, existing, destination, approved_replace, expect);
+        let result = copy_app(app, &mount, existing, destination, approved_replace, paths, expect);
         let _ = detach(&mount);
         let _ = std::fs::remove_dir(&mount);
         result
@@ -2431,6 +2431,7 @@ pub mod macos {
         existing: Option<&Installed>,
         destination: Option<&Path>,
         approved_replace: Option<&Path>,
+        paths: &Paths,
         expect: &Expect<'_>,
     ) -> Result<PathBuf, String> {
         let (src, bundle) = app
@@ -2443,6 +2444,7 @@ pub mod macos {
             .ok_or_else(|| "the disk image does not contain an app directory".to_string())?;
         crate::detect::macos::read_bundle(app, &src).ok_or("the disk image doesn't contain the app")?;
         let dir = applications_dir(existing, destination)?;
+        paths.outside_cli(&dir)?;
         let dest = existing.filter(|i| i.source == InstallSource::MacApp).map_or_else(|| dir.join(&bundle), |i| PathBuf::from(&i.location));
         if let Some(approved) = approved_replace
             && dest != approved
@@ -5331,6 +5333,23 @@ mod tests {
             app
         }
 
+        #[test]
+        fn cli_repair_recognizes_a_numeric_prerelease_only_for_the_installed_executable() {
+            let dir = tempfile::tempdir().unwrap();
+            let path = bundle(dir.path(), "0.6.0");
+            let mut manifest = crate::manifest::Manifest::default();
+            manifest.record_app("photocraft", record("0.6.0-rc.1", PackageKind::Dmg, path.clone(), vec![], false));
+            let file = dir.path().join("installed.json");
+            manifest.save(&file).unwrap();
+            let detect = || crate::detect::from_manifest(photocraft(), &crate::manifest::Manifest::load(&file)).unwrap().version;
+            assert_eq!(detect(), version::parse("0.6.0-rc.1"));
+            assert_eq!(crate::detect::macos::read_bundle(photocraft(), &path).unwrap().version, version::parse("0.6.0"));
+            let exe = path.join("Contents/MacOS/PhotoCraft");
+            std::fs::rename(&exe, dir.path().join("original")).unwrap();
+            std::fs::write(&exe, "stable").unwrap();
+            assert_eq!(detect(), version::parse("0.6.0"));
+        }
+
         /// A release-style disk image holding a `PhotoCraft.app` that reports `version`. The
         /// disk-image helper turns requests away while it is busy (`attach` retries for the same
         /// reason), so `hdiutil create` is tried a few times, and what it said is kept for the
@@ -5380,6 +5399,13 @@ mod tests {
             let new_default = dir.path().join("Other Apps");
             std::fs::create_dir(&new_default).unwrap();
             let update = dmg(dir.path(), "0.7.0");
+            let tool = paths.cli().join("other");
+            std::fs::create_dir_all(&tool).unwrap();
+            let alias = dir.path().join("Applications");
+            std::os::unix::fs::symlink(&tool, &alias).unwrap();
+            let nested = Installed { location: alias.join("PhotoCraft.app").display().to_string(), ..existing.clone() };
+            assert!(install_dmg(photocraft(), &update, Some(&nested), Some(&new_default), None, &paths, &expect).is_err());
+            assert!(!tool.join("PhotoCraft.app").exists());
             assert_eq!(install_dmg(photocraft(), &update, Some(&existing), Some(&new_default), None, &paths, &expect).unwrap(), placed);
             assert!(!new_default.join("PhotoCraft.app").exists());
             let detected = crate::detect::detect(photocraft(), &manifest, &crate::detect::Snapshot::default()).unwrap();

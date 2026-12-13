@@ -64,7 +64,7 @@ pub(crate) fn from_manifest(app: &CraftApp, manifest: &Manifest) -> Option<Insta
     // On macOS the bundle itself is the truth (the app may have updated itself).
     #[cfg(target_os = "macos")]
     if rec.kind == artcraft_launcher_core::PackageKind::Dmg {
-        return macos::read_bundle(app, &rec.path);
+        return macos::read_with_release(app, &rec.path, manifest.mac_prereleases.get(app.id).map(|exe| (exe, rec.version.as_str())));
     }
     Some(Installed {
         version: version::parse(&rec.version),
@@ -237,6 +237,10 @@ pub mod macos {
 
     /// Reads a bundle's `Info.plist`; `None` unless it's really this app.
     pub fn read_bundle(app: &CraftApp, path: &Path) -> Option<Installed> {
+        read_with_release(app, path, None)
+    }
+
+    pub(super) fn read_with_release(app: &CraftApp, path: &Path, recorded: Option<(&crate::manifest::MacExecutable, &str)>) -> Option<Installed> {
         let plist = plist::Value::from_file(path.join("Contents/Info.plist")).ok()?;
         let dict = plist.as_dictionary()?;
         // Its current bundle id or an older one (SolidCraft was ai.storyteller.solidcraft).
@@ -246,14 +250,19 @@ pub mod macos {
         }
         // `<App>Version` carries the full version including a pre-release suffix;
         // CFBundleShortVersionString only has the numbers.
-        let full_keys: Vec<String> = app.mac_bundle_names().map(|n| format!("{n}Version")).collect();
-        let text = full_keys
-            .iter()
-            .map(String::as_str)
-            .chain(["CFBundleShortVersionString", "CFBundleVersion"])
-            .find_map(|k| dict.get(k).and_then(plist::Value::as_string));
+        let full = app.mac_bundle_names().find_map(|n| dict.get(&format!("{n}Version"))?.as_string());
+        let text = full.or_else(|| ["CFBundleShortVersionString", "CFBundleVersion"].into_iter().find_map(|k| dict.get(k)?.as_string()));
+        let mut version = text.and_then(version::parse);
+        if full.is_none()
+            && let Some((executable, release)) = recorded
+            && let Some(release) = version::parse(release)
+            && version.as_ref() == Some(&version::Version::new(release.major, release.minor, release.patch))
+            && crate::manifest::MacExecutable::read(path, dict).as_ref() == Some(executable)
+        {
+            version = Some(release);
+        }
         Some(Installed {
-            version: text.and_then(version::parse),
+            version,
             source: InstallSource::MacApp,
             location: path.display().to_string(),
             package: None,

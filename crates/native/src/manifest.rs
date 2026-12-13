@@ -66,9 +66,35 @@ impl CliFolderIdentity {
     }
 }
 
+/// A numeric-only macOS bundle can drop the release suffix. A replacement or an
+/// in-place update of the executable invalidates the launcher's record of it.
+#[cfg(target_os = "macos")]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MacExecutable {
+    device: u64,
+    inode: u64,
+    changed: (i64, i64),
+}
+
+#[cfg(target_os = "macos")]
+impl MacExecutable {
+    pub(crate) fn read(bundle: &Path, plist: &plist::Dictionary) -> Option<Self> {
+        use std::os::unix::fs::MetadataExt;
+        let name = plist.get("CFBundleExecutable")?.as_string()?;
+        if Path::new(name).file_name()?.to_str()? != name {
+            return None;
+        }
+        let file = std::fs::symlink_metadata(bundle.join("Contents/MacOS").join(name)).ok()?;
+        file.is_file().then(|| Self { device: file.dev(), inode: file.ino(), changed: (file.ctime(), file.ctime_nsec()) })
+    }
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Manifest {
     pub apps: BTreeMap<String, Record>,
+    #[cfg(target_os = "macos")]
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub mac_prereleases: BTreeMap<String, MacExecutable>,
     /// For copies the system's installer keeps the record of (`apps` has none for them).
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub releases: BTreeMap<String, InstalledRelease>,
@@ -81,6 +107,21 @@ pub struct Manifest {
 }
 
 impl Manifest {
+    pub(crate) fn record_app(&mut self, id: &str, record: Record) {
+        #[cfg(target_os = "macos")]
+        {
+            self.mac_prereleases.remove(id);
+            if record.kind == PackageKind::Dmg
+                && artcraft_launcher_core::version::parse(&record.version).is_some_and(|v| !v.pre.is_empty())
+                && let Ok(plist) = plist::Value::from_file(record.path.join("Contents/Info.plist"))
+                && let Some(executable) = plist.as_dictionary().and_then(|dict| MacExecutable::read(&record.path, dict))
+            {
+                self.mac_prereleases.insert(id.into(), executable);
+            }
+        }
+        self.apps.insert(id.into(), record);
+    }
+
     pub fn load(path: &Path) -> Self {
         std::fs::read(path).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
     }
