@@ -224,16 +224,17 @@ pub fn unregister(config: &Path, gateway: &Path) -> Result<(), String> {
 /// Every installed Craft app with a usable MCP command, in suite order.
 /// The backend supplies detection so tests can substitute their own installed copies.
 pub fn installed_apps(detect: impl Fn(&CraftApp) -> Option<artcraft_launcher_core::Installed>) -> Vec<AppEntry> {
-    installed_apps_with(detect, None)
+    installed_apps_with(&artcraft_launcher_core::SUITE, detect, None)
 }
 
 pub(crate) fn installed_apps_with(
+    catalog: &[CraftApp],
     detect: impl Fn(&CraftApp) -> Option<artcraft_launcher_core::Installed>,
     _managed: Option<(&crate::paths::Paths, &crate::manifest::Manifest)>,
 ) -> Vec<AppEntry> {
     #[cfg(target_os = "linux")]
     let previous = mcp_dir().map(|dir| found_before(&dir)).unwrap_or_default();
-    artcraft_launcher_core::SUITE
+    catalog
         .iter()
         .filter_map(|app| {
             let installed = detect(app)?;
@@ -247,6 +248,10 @@ pub(crate) fn installed_apps_with(
                 }
                 let command = crate::install::cli_tool::managed_command(paths, app, record, installed.version.as_ref()?)?;
                 return Some(command_entry(app, command));
+            }
+            // A newly listed app needs a verified managed command before it can join the gateway.
+            if !artcraft_launcher_core::SUITE.iter().any(|bundled| bundled.id == app.id) {
+                return None;
             }
             #[cfg(target_os = "linux")]
             if installed.source == artcraft_launcher_core::InstallSource::Flatpak {

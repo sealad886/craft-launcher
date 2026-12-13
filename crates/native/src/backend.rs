@@ -4475,7 +4475,11 @@ fn run_mcp(shared: &Shared, paths: &Paths, cmd: Command) {
 fn detected_apps(shared: &Shared, paths: &Paths) -> Vec<crate::agents::AppEntry> {
     let manifest = shared.manifest.lock().unwrap_or_else(PoisonError::into_inner).clone();
     let snapshot = shared.host.snapshot();
-    crate::agents::installed_apps_with(|app| shared.host.detect(app, &manifest, &snapshot), Some((paths, &manifest)))
+    crate::agents::installed_apps_with(
+        artcraft_launcher_core::hosted_catalog::apps(),
+        |app| shared.host.detect(app, &manifest, &snapshot),
+        Some((paths, &manifest)),
+    )
 }
 
 /// Moving a per-user Windows Installer copy to another folder.

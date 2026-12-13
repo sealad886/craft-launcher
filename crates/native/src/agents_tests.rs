@@ -33,6 +33,32 @@ fn the_app_list_has_every_app_with_a_cli_started_as_plain_mcp() {
     assert_eq!(v["version"], 1);
 }
 
+#[test]
+fn a_new_catalog_app_is_detected_but_a_sibling_alone_cannot_join_the_gateway() {
+    let dir = tempfile::tempdir().unwrap();
+    let new_app = CraftApp { id: "examplecraft", name: "ExampleCraft", repo: "storytold/examplecraft", ..*app("photocraft") };
+    std::fs::write(dir.path().join("examplecraft-cli"), []).unwrap();
+    let detected = std::cell::Cell::new(false);
+    let entries = installed_apps_with(
+        &[new_app],
+        |candidate| {
+            detected.set(candidate.id == new_app.id);
+            Some(artcraft_launcher_core::Installed {
+                source: artcraft_launcher_core::InstallSource::MacApp,
+                version: None,
+                location: dir.path().join("ExampleCraft.app").display().to_string(),
+                package: None,
+                externally_managed: false,
+                origin: None,
+                installation: None,
+            })
+        },
+        None,
+    );
+    assert!(detected.get());
+    assert!(entries.is_empty());
+}
+
 /// The list agents read leaves out an app that is not allowed, but discovery must still find
 /// what was written for it: a Flatpak app's last known CLI is read back from there.
 #[test]

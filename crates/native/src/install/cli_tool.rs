@@ -1368,6 +1368,7 @@ mod tests {
         let stable_link = paths.cli_bin().join("pdfcraft-cli");
         let discover = |manifest: &crate::manifest::Manifest, version: &str| {
             crate::agents::installed_apps_with(
+                std::slice::from_ref(app()),
                 |candidate| {
                     (candidate.id == app().id).then(|| artcraft_launcher_core::Installed {
                         source: artcraft_launcher_core::InstallSource::MacApp,
