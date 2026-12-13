@@ -7118,42 +7118,34 @@ prerelease = true
 
     #[test]
     fn paused_cli_download_is_recovered_from_disk_and_discard_preserves_gui_download() {
+        use crate::http::tests::{Reply, body, serve};
         use artcraft_launcher_core::protocol::PAUSED;
-        use std::io::Write;
-        use std::net::TcpListener;
 
         let platform = Platform { os: Os::MacOs, arch: Arch::Arm64 };
         let dir = tempfile::tempdir().unwrap();
         let mut backend = backend(dir.path(), platform, None);
         system_installs(&backend, vec![PackageKind::Dmg]);
         let app = CraftApp::by_id(APP).unwrap();
-        let body = vec![b'x'; 2 << 20];
+        let (body, sha) = body();
         let size = body.len() as u64;
         let asset = Asset {
             name: format!("{APP}-cli-0.5.0-macos-universal.zip"),
             url: format!("https://github.com/storytold/{APP}/releases/download/v0.5.0/{APP}-cli-0.5.0-macos-universal.zip"),
             size,
-            sha256: Some("0".repeat(64)),
+            sha256: Some(sha.clone()),
         };
         let dest = install::download_path(&backend.paths, &asset);
         std::fs::create_dir_all(backend.paths.downloads()).unwrap();
-        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-        let address = listener.local_addr().unwrap();
-        let server = std::thread::spawn(move || {
-            let (mut stream, _) = listener.accept().unwrap();
-            let _ = write!(stream, "HTTP/1.1 200 OK\r\nContent-Length: {size}\r\nConnection: close\r\n\r\n");
-            let _ = stream.write_all(&body);
-        });
+        let (url, _) = serve(body, vec![Reply::Full]);
         let stop = Stop::default();
         let error = Http::new()
             .unwrap()
-            .download(&format!("http://{address}/tool.zip"), &dest, size, &"0".repeat(64), &stop, &mut |transfer| {
+            .download(&url, &dest, size, &sha, &stop, &mut |transfer| {
                 if matches!(transfer, http::Transfer::Bytes { done, .. } if done > 0) {
                     stop.pause();
                 }
             })
             .unwrap_err();
-        server.join().unwrap();
         assert_eq!(error, PAUSED);
         let done = http::partial_bytes(&dest, size).unwrap();
         assert!(done > 0 && done < size);
