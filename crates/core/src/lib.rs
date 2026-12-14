@@ -6,15 +6,26 @@
 
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
+pub mod ai_connections;
 pub mod args;
 pub mod catalog;
+#[cfg(test)]
+mod catalog_identity;
+mod catalog_inputs;
 pub mod details;
 pub mod distro;
+pub mod download_counts;
+pub mod extensions;
 pub mod feed;
 pub mod hosted_catalog;
+pub mod mcp_config;
+pub mod nightly;
+pub mod notices;
+pub mod picture;
 pub mod platform;
 pub mod protocol;
 pub mod release;
+pub mod rollback;
 pub mod status;
 pub mod time;
 pub mod version;

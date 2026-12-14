@@ -62,6 +62,8 @@ pub enum PackageKind {
     Rpm,
     /// Arch Linux package (`.pkg.tar.zst`).
     ArchPkg,
+    /// FreeBSD native package.
+    FreeBsdPkg,
     Flatpak,
     /// Linux or FreeBSD tarball (`bin/<app>`, `share/…`).
     TarGz,
@@ -77,6 +79,7 @@ impl PackageKind {
             Self::Deb => "Debian package (.deb)",
             Self::Rpm => "RPM package (.rpm)",
             Self::ArchPkg => "Arch package (.pkg.tar.zst)",
+            Self::FreeBsdPkg => "FreeBSD package (.pkg)",
             Self::Flatpak => "Flatpak bundle",
             Self::TarGz => "Tarball (.tar.gz)",
         }
@@ -91,6 +94,7 @@ impl PackageKind {
             Self::Deb => ".deb",
             Self::Rpm => ".rpm",
             Self::ArchPkg => ".pkg.tar.zst",
+            Self::FreeBsdPkg => ".pkg",
             Self::Flatpak => ".flatpak",
             Self::TarGz => ".tar.gz",
         }
@@ -104,8 +108,42 @@ pub struct Platform {
     pub arch: Arch,
 }
 
+#[cfg(any(test, all(target_os = "macos", target_arch = "x86_64")))]
+const MAX_MACOS_ARCH_PROBES: usize = 3;
+
+#[cfg(any(test, all(target_os = "macos", target_arch = "x86_64")))]
+fn macos_x86_host_arch(stdout: &[u8]) -> Option<Arch> {
+    match stdout.trim_ascii() {
+        b"1" => Some(Arch::Arm64),
+        b"0" | b"" => Some(Arch::X64), // sysctl -i leaves an unknown key empty on Intel.
+        _ => None,
+    }
+}
+
+#[cfg(any(test, all(target_os = "macos", target_arch = "x86_64")))]
+fn probe_macos_x86_host_arch(
+    cached: &std::sync::OnceLock<Arch>,
+    failed_probes: &std::sync::atomic::AtomicUsize,
+    probe: impl FnOnce() -> Option<Arch>,
+) -> Option<Arch> {
+    use std::sync::atomic::Ordering;
+
+    if let Some(&arch) = cached.get() {
+        return Some(arch);
+    }
+    if failed_probes.load(Ordering::Relaxed) >= MAX_MACOS_ARCH_PROBES {
+        return None;
+    }
+    if let Some(detected) = probe() {
+        Some(*cached.get_or_init(|| detected))
+    } else {
+        failed_probes.fetch_add(1, Ordering::Relaxed);
+        None
+    }
+}
+
 impl Platform {
-    /// The platform this binary was built for, or `None` for wasm and unsupported targets.
+    /// The native update platform, including Apple silicon when running through Rosetta, or `None` when the host CPU or platform cannot be identified.
     pub fn current() -> Option<Self> {
         let os = if cfg!(target_os = "windows") {
             Os::Windows
@@ -118,6 +156,7 @@ impl Platform {
         } else {
             return None;
         };
+        #[cfg(not(all(target_os = "macos", target_arch = "x86_64")))]
         let arch = if cfg!(target_arch = "x86_64") {
             Arch::X64
         } else if cfg!(target_arch = "x86") {
@@ -129,35 +168,40 @@ impl Platform {
         } else {
             return None;
         };
+        // A translated Intel process on Apple silicon can install the native ARM build.
+        #[cfg(all(target_os = "macos", target_arch = "x86_64"))]
+        let arch = {
+            static HOST_ARCH: std::sync::OnceLock<Arch> = std::sync::OnceLock::new();
+            static FAILED_PROBES: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+            probe_macos_x86_host_arch(&HOST_ARCH, &FAILED_PROBES, || {
+                let output = std::process::Command::new("/usr/sbin/sysctl").args(["-in", "sysctl.proc_translated"]).output().ok()?;
+                output.status.success().then(|| macos_x86_host_arch(&output.stdout)).flatten()
+            })?
+        };
         Some(Self { os, arch })
     }
 
     pub fn label(self) -> String {
-        match self.os {
-            Os::MacOs => "macOS".into(),
-            os => format!("{} {}", os.label(), self.arch.label()),
-        }
+        format!("{} {}", self.os.label(), self.arch.label())
     }
 
     /// Asset platform tokens to try, best first. Windows on ARM and 64-bit Windows can fall back
-    /// to emulated builds; macOS prefers universal, then native builds. Apple silicon can fall
-    /// back to Intel builds, but Intel Macs cannot run ARM builds.
+    /// to emulated builds; macOS prefers native builds and falls back to universal builds for
+    /// older releases. Apple silicon can also fall back to Intel builds, but Intel Macs cannot
+    /// run ARM builds.
     fn tokens(self) -> &'static [&'static str] {
         match (self.os, self.arch) {
             (Os::Windows, Arch::X64) => &["windows-x64", "windows-x86"],
             (Os::Windows, Arch::X86) => &["windows-x86"],
             (Os::Windows, Arch::Arm64) => &["windows-arm64", "windows-x64", "windows-x86"],
-            (Os::Windows, _) => &[],
-            (Os::MacOs, Arch::X64) => &["macos-universal", "macos-x86_64"],
-            (Os::MacOs, Arch::Arm64) => &["macos-universal", "macos-aarch64", "macos-arm64", "macos-x86_64"],
-            (Os::MacOs, _) => &[],
+            (Os::MacOs, Arch::X64) => &["macos-x86_64", "macos-universal"],
+            (Os::MacOs, Arch::Arm64) => &["macos-aarch64", "macos-arm64", "macos-universal", "macos-x86_64"],
             (Os::Linux, Arch::X64) => &["linux-x86_64"],
             (Os::Linux, Arch::Arm64) => &["linux-aarch64"],
             (Os::Linux, Arch::Riscv64) => &["linux-riscv64"],
-            (Os::Linux, Arch::X86) => &[],
             (Os::FreeBsd, Arch::X64) => &["freebsd-x86_64"],
             (Os::FreeBsd, Arch::Arm64) => &["freebsd-aarch64"],
-            (Os::FreeBsd, _) => &[],
+            (Os::Windows | Os::MacOs | Os::FreeBsd, _) | (Os::Linux, Arch::X86) => &[],
         }
     }
 
@@ -167,7 +211,7 @@ impl Platform {
             Os::Windows => &[PackageKind::Msi, PackageKind::PortableZip],
             Os::MacOs => &[PackageKind::Dmg],
             Os::Linux => &[PackageKind::AppImage, PackageKind::TarGz],
-            Os::FreeBsd => &[PackageKind::TarGz],
+            Os::FreeBsd => &[PackageKind::FreeBsdPkg, PackageKind::TarGz],
         }
     }
 
@@ -177,7 +221,7 @@ impl Platform {
             Os::Windows => &[PackageKind::Msi, PackageKind::PortableZip],
             Os::MacOs => &[PackageKind::Dmg],
             Os::Linux => &[PackageKind::AppImage, PackageKind::Deb, PackageKind::Rpm, PackageKind::ArchPkg, PackageKind::Flatpak, PackageKind::TarGz],
-            Os::FreeBsd => &[PackageKind::TarGz],
+            Os::FreeBsd => &[PackageKind::FreeBsdPkg, PackageKind::TarGz],
         }
     }
 }
@@ -217,8 +261,9 @@ fn strip_stem_prefix<'a>(base: &'a str, stem: &str, sep: char) -> Option<&'a str
 /// Reads `<stem>-<version>-<os>-<arch>[-portable].<ext>` or Studio's `<Stem>_<version>_<arch>[_<locale>].<ext>`;
 /// `None` for checksums, zsync files, CLI and web bundles, or anything else.
 pub fn parse_asset_name(name: &str, stems: &[&str]) -> Option<AssetName> {
-    const KINDS: [PackageKind; 9] = [
+    const KINDS: [PackageKind; 10] = [
         PackageKind::PortableZip,
+        PackageKind::FreeBsdPkg,
         PackageKind::TarGz,
         PackageKind::Msi,
         PackageKind::Dmg,
@@ -277,6 +322,35 @@ pub fn pick_asset<'a>(release: &'a Release, stems: &[&str], platform: Platform, 
     None
 }
 
+/// The version and `<os>-<arch>` in the file name of a command-line tool's zip
+/// (`<stem>-cli-<version>-<os>-<arch>.zip`), for an app named by one of `stems`.
+pub fn parse_cli_asset_name(name: &str, stems: &[&str]) -> Option<(String, String)> {
+    let base = name.strip_suffix(".zip")?;
+    stems.iter().find_map(|stem| {
+        let rest = strip_stem_prefix(base, &format!("{stem}-cli"), '-')?;
+        // rest = <version>-<os>-<arch>; os and arch never contain '-', versions may.
+        let mut parts = rest.rsplitn(3, '-');
+        let (arch, os, version) = (parts.next()?, parts.next()?, parts.next()?);
+        (crate::version::parse(version).is_some() && version.starts_with(|c: char| c.is_ascii_digit()))
+            .then(|| (version.to_string(), format!("{os}-{arch}")))
+    })
+}
+
+/// The command-line tool's zip of `release` for `platform`: `<stem>-cli-<version>-<os>-<arch>.zip`, as the
+/// macOS releases publish it beside the disk image (the disk image holds only the app). `None` when the
+/// release has none for this platform; checksums, signatures and the app's own packages never match.
+pub fn pick_cli_asset<'a>(release: &'a Release, stems: &[&str], platform: Platform) -> Option<&'a Asset> {
+    let parsed: Vec<(&Asset, String)> = release
+        .assets
+        .iter()
+        .filter_map(|a| {
+            let (named, target) = parse_cli_asset_name(&a.name, stems)?;
+            release.version.as_ref().is_none_or(|v| crate::version::parse(&named).as_ref() == Some(v)).then_some((a, target))
+        })
+        .collect();
+    platform.tokens().iter().find_map(|token| parsed.iter().find(|(_, t)| t == token).map(|(a, _)| *a))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -306,16 +380,165 @@ mod tests {
     ];
 
     #[test]
-    fn macos_prefers_the_published_universal_build() {
-        // PhotoCraft v0.9.0's GitHub metadata, trimmed to its desktop DMG.
+    fn macos_x86_probe_distinguishes_intel_translation_and_unknown_output() {
+        assert_eq!(macos_x86_host_arch(b"1\n"), Some(Arch::Arm64));
+        assert_eq!(macos_x86_host_arch(b"0\n"), Some(Arch::X64));
+        assert_eq!(macos_x86_host_arch(b""), Some(Arch::X64));
+        assert_eq!(macos_x86_host_arch(b"unavailable"), None);
+    }
+
+    #[test]
+    fn macos_x86_probe_bounds_failed_retries_and_caches_success() {
+        use std::sync::OnceLock;
+        use std::sync::atomic::AtomicUsize;
+
+        // Stops spawning the probe after MAX_MACOS_ARCH_PROBES consecutive failures.
+        let cached = OnceLock::new();
+        let failed = AtomicUsize::new(0);
+        let mut calls = 0;
+        for _ in 0..6 {
+            assert_eq!(
+                probe_macos_x86_host_arch(&cached, &failed, || {
+                    calls += 1;
+                    None
+                }),
+                None
+            );
+        }
+        assert_eq!(calls, MAX_MACOS_ARCH_PROBES);
+
+        // Recovers from transient failures within the budget and caches the answer.
+        let cached = OnceLock::new();
+        let failed = AtomicUsize::new(0);
+        let mut calls = 0;
+        assert_eq!(
+            probe_macos_x86_host_arch(&cached, &failed, || {
+                calls += 1;
+                None
+            }),
+            None
+        );
+        assert_eq!(
+            probe_macos_x86_host_arch(&cached, &failed, || {
+                calls += 1;
+                Some(Arch::Arm64)
+            }),
+            Some(Arch::Arm64)
+        );
+        assert_eq!(
+            probe_macos_x86_host_arch(&cached, &failed, || {
+                calls += 1;
+                Some(Arch::X64)
+            }),
+            Some(Arch::Arm64)
+        );
+        assert_eq!(calls, 2);
+    }
+
+    #[test]
+    fn macos_prefers_native_builds_over_universal_and_keeps_fallback() {
+        // PhotoCraft v0.9.0's GitHub metadata ships only a universal DMG; both macOS arches fall back to it.
         let mut r = crate::release::parse_github_release(include_str!("../tests/fixtures/photocraft-release.json"), "storytold/photocraft").unwrap();
-        // Split builds must not outrank the published universal DMG, even when listed first.
-        r.assets.splice(0..0, release(&["photocraft-0.9.0-macos-arm64.dmg", "photocraft-0.9.0-macos-x86_64.dmg"]).assets);
         for arch in [Arch::X64, Arch::Arm64] {
             let (asset, kind) = pick_asset(&r, &["photocraft"], Platform { os: Os::MacOs, arch }, &[PackageKind::Dmg]).unwrap();
             assert_eq!(asset.name, "photocraft-0.9.0-macos-universal.dmg");
             assert_eq!(kind, PackageKind::Dmg);
         }
+
+        // Bridge release: native per-arch DMGs outrank universal even when universal is listed first.
+        r.assets.extend(release(&["photocraft-0.9.0-macos-aarch64.dmg", "photocraft-0.9.0-macos-x86_64.dmg"]).assets);
+        for (arch, expected) in [(Arch::Arm64, "photocraft-0.9.0-macos-aarch64.dmg"), (Arch::X64, "photocraft-0.9.0-macos-x86_64.dmg")] {
+            let (asset, kind) = pick_asset(&r, &["photocraft"], Platform { os: Os::MacOs, arch }, &[PackageKind::Dmg]).unwrap();
+            assert_eq!(asset.name, expected);
+            assert_eq!(kind, PackageKind::Dmg);
+        }
+
+        // Per-arch only suite release (post-universal) with the aarch64 spelling, plus CLI zips and checksums.
+        let split_suite = release(&[
+            "photocraft-0.10.0-macos-aarch64.dmg",
+            "photocraft-0.10.0-macos-x86_64.dmg",
+            "photocraft-cli-0.10.0-macos-aarch64.zip",
+            "photocraft-cli-0.10.0-macos-x86_64.zip",
+            "SHA256SUMS.txt",
+        ]);
+        for (arch, expected) in [(Arch::Arm64, "photocraft-0.10.0-macos-aarch64.dmg"), (Arch::X64, "photocraft-0.10.0-macos-x86_64.dmg")] {
+            let (asset, kind) = pick_asset(&split_suite, &["photocraft"], Platform { os: Os::MacOs, arch }, &[PackageKind::Dmg]).unwrap();
+            assert_eq!(asset.name, expected);
+            assert_eq!(kind, PackageKind::Dmg);
+        }
+
+        // Launcher's own per-arch DMGs.
+        let launcher_bridge = release(&[
+            "artcraft-launcher-0.21.0-macos-universal.dmg",
+            "artcraft-launcher-0.21.0-macos-aarch64.dmg",
+            "artcraft-launcher-0.21.0-macos-x86_64.dmg",
+            "SHA256SUMS.txt",
+        ]);
+        for (arch, expected) in
+            [(Arch::Arm64, "artcraft-launcher-0.21.0-macos-aarch64.dmg"), (Arch::X64, "artcraft-launcher-0.21.0-macos-x86_64.dmg")]
+        {
+            let (asset, kind) = pick_asset(&launcher_bridge, &["artcraft-launcher"], Platform { os: Os::MacOs, arch }, &[PackageKind::Dmg]).unwrap();
+            assert_eq!(asset.name, expected);
+            assert_eq!(kind, PackageKind::Dmg);
+        }
+
+        // Legacy macos-arm64 token also outranks universal on Apple Silicon while Intel falls back to universal.
+        let arm64_bridge = release(&["photocraft-0.9.0-macos-universal.dmg", "photocraft-0.9.0-macos-arm64.dmg"]);
+        assert_eq!(
+            pick_asset(&arm64_bridge, &["photocraft"], Platform { os: Os::MacOs, arch: Arch::Arm64 }, &[PackageKind::Dmg])
+                .map(|(a, _)| a.name.as_str()),
+            Some("photocraft-0.9.0-macos-arm64.dmg")
+        );
+        assert_eq!(
+            pick_asset(&arm64_bridge, &["photocraft"], Platform { os: Os::MacOs, arch: Arch::X64 }, &[PackageKind::Dmg])
+                .map(|(a, _)| a.name.as_str()),
+            Some("photocraft-0.9.0-macos-universal.dmg")
+        );
+
+        // Pin Apple Silicon precedence: aarch64 > arm64 > universal > x86_64.
+        let arm_spelling = release(&["photocraft-0.9.0-macos-arm64.dmg", "photocraft-0.9.0-macos-aarch64.dmg"]);
+        assert_eq!(
+            pick_asset(&arm_spelling, &["photocraft"], Platform { os: Os::MacOs, arch: Arch::Arm64 }, &[PackageKind::Dmg])
+                .map(|(a, _)| a.name.as_str()),
+            Some("photocraft-0.9.0-macos-aarch64.dmg")
+        );
+        let universal_over_intel = release(&["photocraft-0.9.0-macos-x86_64.dmg", "photocraft-0.9.0-macos-universal.dmg"]);
+        assert_eq!(
+            pick_asset(&universal_over_intel, &["photocraft"], Platform { os: Os::MacOs, arch: Arch::Arm64 }, &[PackageKind::Dmg])
+                .map(|(a, _)| a.name.as_str()),
+            Some("photocraft-0.9.0-macos-universal.dmg")
+        );
+        assert_eq!(
+            pick_asset(&universal_over_intel, &["photocraft"], Platform { os: Os::MacOs, arch: Arch::X64 }, &[PackageKind::Dmg])
+                .map(|(a, _)| a.name.as_str()),
+            Some("photocraft-0.9.0-macos-x86_64.dmg")
+        );
+
+        // macOS platform labels distinguish Apple Silicon from Intel.
+        assert_eq!(Platform { os: Os::MacOs, arch: Arch::Arm64 }.label(), "macOS ARM64");
+        assert_eq!(Platform { os: Os::MacOs, arch: Arch::X64 }.label(), "macOS x64");
+    }
+
+    #[test]
+    fn artcraft_studio_prefers_per_arch_macos_dmgs_and_refuses_arm_on_intel() {
+        let pick = |names: &[&str], arch| {
+            let r = release(names);
+            pick_asset(&r, &["artcraft"], Platform { os: Os::MacOs, arch }, &[PackageKind::Dmg]).map(|(a, _)| a.name.clone())
+        };
+
+        // Bridge release with universal first: native per-arch DMGs win.
+        let bridge = &["ArtCraft_0.43.0_universal.dmg", "ArtCraft_0.43.0_aarch64.dmg", "ArtCraft_0.43.0_x64.dmg"];
+        assert_eq!(pick(bridge, Arch::Arm64).as_deref(), Some("ArtCraft_0.43.0_aarch64.dmg"));
+        assert_eq!(pick(bridge, Arch::X64).as_deref(), Some("ArtCraft_0.43.0_x64.dmg"));
+
+        // Per-arch only Studio release (post-universal).
+        let split = &["ArtCraft_0.43.0_aarch64.dmg", "ArtCraft_0.43.0_x64.dmg"];
+        assert_eq!(pick(split, Arch::Arm64).as_deref(), Some("ArtCraft_0.43.0_aarch64.dmg"));
+        assert_eq!(pick(split, Arch::X64).as_deref(), Some("ArtCraft_0.43.0_x64.dmg"));
+
+        // Intel never selects an aarch64-only Studio DMG.
+        assert_eq!(pick(&["ArtCraft_0.43.0_aarch64.dmg"], Arch::X64), None);
+        assert_eq!(pick(&["ArtCraft_0.43.0_aarch64.dmg"], Arch::Arm64).as_deref(), Some("ArtCraft_0.43.0_aarch64.dmg"));
     }
 
     #[test]
@@ -352,6 +575,17 @@ mod tests {
             let (asset, selected) = pick_asset(&release, &["artcraft"], platform, &[kind]).unwrap();
             assert_eq!(asset.name, expected);
             assert_eq!(selected, kind);
+        }
+    }
+
+    #[test]
+    fn freebsd_prefers_a_native_package_only_for_its_processor() {
+        let assets = release(&["photo-1.0.0-freebsd-x86_64.tar.gz", "photo-1.0.0-freebsd-aarch64.tar.gz", "photo-1.0.0-freebsd-aarch64.pkg"]);
+        for (arch, expected) in [(Arch::Arm64, PackageKind::FreeBsdPkg), (Arch::X64, PackageKind::TarGz)] {
+            let platform = Platform { os: Os::FreeBsd, arch };
+            for kinds in [platform.default_kinds(), platform.download_kinds()] {
+                assert_eq!(pick_asset(&assets, &["photo"], platform, kinds).map(|(_, kind)| kind), Some(expected));
+            }
         }
     }
 
@@ -442,6 +676,12 @@ mod tests {
         let x86_64_dmg = parse_asset_name("ArtCraft_0.41.1_x86_64.dmg", &["artcraft"]).unwrap();
         assert_eq!((x86_64_dmg.version.as_str(), x86_64_dmg.token.as_str(), x86_64_dmg.kind), ("0.41.1", "macos-x86_64", PackageKind::Dmg));
 
+        let aarch64_dmg = parse_asset_name("ArtCraft_0.43.0_aarch64.dmg", &["artcraft"]).unwrap();
+        assert_eq!((aarch64_dmg.version.as_str(), aarch64_dmg.token.as_str(), aarch64_dmg.kind), ("0.43.0", "macos-aarch64", PackageKind::Dmg));
+
+        let x64_dmg = parse_asset_name("ArtCraft_0.43.0_x64.dmg", &["artcraft"]).unwrap();
+        assert_eq!((x64_dmg.version.as_str(), x64_dmg.token.as_str(), x64_dmg.kind), ("0.43.0", "macos-x86_64", PackageKind::Dmg));
+
         let msi = parse_asset_name("ArtCraft_0.41.1_x64_en-US.msi", &["artcraft"]).unwrap();
         assert_eq!((msi.version.as_str(), msi.token.as_str(), msi.kind), ("0.41.1", "windows-x64", PackageKind::Msi));
 
@@ -527,5 +767,85 @@ mod tests {
         for kind in [PackageKind::AppImage, PackageKind::Deb, PackageKind::Rpm, PackageKind::ArchPkg, PackageKind::Flatpak, PackageKind::TarGz] {
             assert_eq!(pick_asset(&arm_only_release, &["photocraft"], p_x64, &[kind]), None, "x86_64 must never match an aarch64 asset for {kind:?}");
         }
+    }
+    const PDF_CLI: &[&str] = &[
+        "pdfcraft-0.20.0-macos-universal.dmg",
+        "pdfcraft-0.20.0-windows-x64-portable.zip",
+        "pdfcraft-cli-0.20.0-linux-aarch64.tar.gz",
+        "pdfcraft-cli-0.20.0-linux-aarch64.tar.gz.asc",
+        "pdfcraft-cli-0.20.0-linux-x86_64.tar.gz",
+        "pdfcraft-cli-0.20.0-macos-universal.zip",
+        "pdfcraft-web-0.20.0.zip",
+        "SHA256SUMS.txt",
+    ];
+
+    #[test]
+    fn a_published_release_selects_its_separate_cli_and_never_another_version() {
+        let assets: Vec<_> = PDF_CLI
+            .iter()
+            .map(|name| {
+                serde_json::json!({
+                    "name": name,
+                    "browser_download_url": format!("https://github.com/storytold/pdfcraft/releases/download/v0.20.0/{name}"),
+                    "size": 123
+                })
+            })
+            .collect();
+        let json = serde_json::json!({"tag_name": "v0.20.0", "assets": assets});
+        let mut release = crate::release::parse_github_release(&json.to_string(), "storytold/pdfcraft").unwrap();
+        let mac = Platform { os: Os::MacOs, arch: Arch::Arm64 };
+        assert_eq!(pick_cli_asset(&release, &["pdfcraft"], mac).unwrap().name, "pdfcraft-cli-0.20.0-macos-universal.zip");
+        assert_eq!(pick_asset(&release, &["pdfcraft"], mac, &[PackageKind::Dmg]).unwrap().0.name, "pdfcraft-0.20.0-macos-universal.dmg");
+        release.version = crate::version::parse("0.21.0");
+        assert!(pick_cli_asset(&release, &["pdfcraft"], mac).is_none());
+    }
+
+    #[test]
+    fn macos_gets_the_command_line_tools_universal_zip_on_either_processor() {
+        let r = release(PDF_CLI);
+        for arch in [Arch::X64, Arch::Arm64] {
+            let asset = pick_cli_asset(&r, &["pdfcraft"], Platform { os: Os::MacOs, arch }).unwrap();
+            assert_eq!(asset.name, "pdfcraft-cli-0.20.0-macos-universal.zip");
+        }
+    }
+
+    #[test]
+    fn the_command_line_picker_never_takes_the_app_another_apps_tool_or_a_checksum() {
+        let mac = Platform { os: Os::MacOs, arch: Arch::Arm64 };
+        assert_eq!(pick_cli_asset(&release(PDF_CLI), &["gridcraft"], mac), None, "another app's tool");
+        assert_eq!(pick_cli_asset(&release(&["pdfcraft-0.20.0-macos-universal.dmg", "SHA256SUMS.txt"]), &["pdfcraft"], mac), None, "the app alone");
+        assert_eq!(
+            pick_cli_asset(
+                &release(&["pdfcraft-cli-0.20.0-macos-universal.zip.sha256", "pdfcraft-cli-0.20.0-macos-universal.zip.asc"]),
+                &["pdfcraft"],
+                mac
+            ),
+            None,
+            "a checksum or signature is not the zip"
+        );
+        assert_eq!(
+            pick_cli_asset(&release(&["pdfcraft-cli-next-macos-universal.zip", "pdfcraft-cli-universal.zip"]), &["pdfcraft"], mac),
+            None,
+            "no version"
+        );
+    }
+
+    #[test]
+    fn the_command_line_picker_prefers_native_then_universal_like_the_app() {
+        let split = release(&["soundcraft-cli-0.9.0-macos-aarch64.zip", "soundcraft-cli-0.9.0-macos-x86_64.zip"]);
+        let pick = |arch| pick_cli_asset(&split, &["soundcraft"], Platform { os: Os::MacOs, arch }).map(|a| a.name.as_str());
+        assert_eq!(pick(Arch::Arm64), Some("soundcraft-cli-0.9.0-macos-aarch64.zip"));
+        assert_eq!(pick(Arch::X64), Some("soundcraft-cli-0.9.0-macos-x86_64.zip"));
+        let both = release(&["soundcraft-cli-0.9.0-macos-aarch64.zip", "soundcraft-cli-0.9.0-macos-universal.zip"]);
+        assert_eq!(
+            pick_cli_asset(&both, &["soundcraft"], Platform { os: Os::MacOs, arch: Arch::Arm64 }).unwrap().name,
+            "soundcraft-cli-0.9.0-macos-aarch64.zip"
+        );
+        assert_eq!(
+            pick_cli_asset(&both, &["soundcraft"], Platform { os: Os::MacOs, arch: Arch::X64 }).unwrap().name,
+            "soundcraft-cli-0.9.0-macos-universal.zip"
+        );
+        // Another OS never gets the macOS zip.
+        assert_eq!(pick_cli_asset(&both, &["soundcraft"], Platform { os: Os::Linux, arch: Arch::X64 }), None);
     }
 }

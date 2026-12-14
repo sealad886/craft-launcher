@@ -4,7 +4,7 @@
 //! The UI sends [`Command`]s and drains [`Event`]s once per frame, so backends do their work on
 //! threads (desktop) or futures (web) and never block a frame.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
@@ -29,6 +29,24 @@ pub enum Command {
     Install {
         app: String,
     },
+    /// A Developer Build `Install`/`Update` for exactly the build the person was shown (`offer` is
+    /// the `Latest` release on its card). Refused before anything is reserved or fetched when
+    /// the current offer differs in any way (tag, packages, checksums, sizes, addresses). Stable
+    /// backends refuse it; `Install` keeps its app-only meaning for every channel.
+    InstallOffer {
+        app: String,
+        offer: Box<Release>,
+    },
+    /// Discard the selected GUI archive and install it afresh as one ordered job.
+    /// `path` is present only after the user confirms replacing an occupied destination.
+    DownloadAgain {
+        app: String,
+        path: Option<String>,
+    },
+    /// Install or repair only an opted-in app's CLI at its installed release version (macOS).
+    InstallCli {
+        app: String,
+    },
     /// Install or update every app in `apps` together: their downloads run as for [`Command::Install`],
     /// but where the platform needs a permission prompt (polkit on Linux, elevation on Windows)
     /// the batch shares one prompt instead of one per app. Apps already running a job are left out.
@@ -42,7 +60,28 @@ pub enum Command {
         app: String,
         path: String,
     },
+    /// `Install`, for the release `tag` the person picked by name in the version dialog. When it is
+    /// older than the installed copy, the install goes back to it the way it goes back to a pinned
+    /// version, also when `tag` is the latest release, whose track then goes on following new
+    /// releases. Nothing is installed when the release to install is no longer `tag`. `fallback` is
+    /// what the person agreed may be put back if going back fails ([`Event::GoBackFallback`]). A
+    /// backend that can't go back refuses it.
+    InstallChosen {
+        app: String,
+        tag: String,
+        fallback: Option<WayBack>,
+    },
     Uninstall {
+        app: String,
+    },
+    /// Move an installed copy the launcher owns into `folder`, keeping the app usable if the
+    /// move stops part way. Refused for a copy the system's installer or a package manager owns.
+    Move {
+        app: String,
+        folder: String,
+    },
+    /// Remove only the launcher's managed CLI, regardless of whether the GUI app is installed.
+    UninstallCli {
         app: String,
     },
     /// Start an installed app, passing `args` (the user's launch flags) on its command line.
@@ -54,12 +93,20 @@ pub enum Command {
     Reveal {
         app: String,
     },
-    /// Pause a running download, keeping what's downloaded so far (`Install` resumes it).
+    /// Create a desktop shortcut for an installed app (Windows).
+    CreateDesktopShortcut {
+        app: String,
+    },
+    /// Pause a running download, keeping what's downloaded so far (the same install command resumes it).
     Pause {
         app: String,
     },
     /// Stop a running download, or throw away a paused one or one kept after a failed install.
     Cancel {
+        app: String,
+    },
+    /// Discard only a retained CLI archive. Never cancel a running job or discard an app download.
+    DiscardCli {
         app: String,
     },
     /// Download the newer ArtCraft Launcher, put it in place and restart into it.
@@ -70,8 +117,39 @@ pub enum Command {
     FetchScreenshots {
         app: String,
     },
+    /// Report each app's lifetime download total, one [`Event::DownloadCount`] per app whose total
+    /// is known: saved totals at once, then any older than a day asked again from GitHub at the
+    /// lowest priority, skipped while the GitHub budget is short. The desktop backend also does
+    /// this by itself after each update check. Asking again while one is running does nothing.
+    FetchDownloadCounts,
     /// Change how the backend behaves.
     Configure(BackendOptions),
+    /// The app ids in the order they are on screen. Downloads run one at a time, and those
+    /// waiting go in this order.
+    DownloadOrder(Vec<String>),
+
+    /// Ask for the AI agents state (the gateway, the switch, the MCP clients).
+    McpState,
+    /// Let AI agents use the Craft apps (writes the gateway's app list), or stop them (removes the
+    /// list and the client entries the launcher added).
+    McpSetAgents {
+        enabled: bool,
+    },
+    /// Add the one gateway entry to an MCP client's configuration, or remove it.
+    McpSetClient {
+        client: McpClient,
+        added: bool,
+    },
+    /// Choose which installed apps agents can use: every one (`all`), or only `apps` (ids). The
+    /// gateway's app list is written again to match.
+    McpSetAccess {
+        all: bool,
+        apps: Vec<String>,
+    },
+    /// Quit an MCP client and start it again, so it loads the entry just added.
+    McpRestartClient {
+        client: McpClient,
+    },
 }
 
 /// Parent folders for new installs. Existing installations keep their recorded location.
@@ -97,11 +175,19 @@ pub enum VersionTrack {
     Pinned(String),
 }
 
+/// macOS: the line that puts every installed command-line tool on `PATH`: the launcher's `cli/bin` folder.
+pub const MAC_CLI_PATH_LINE: &str = "export PATH=\"$HOME/Library/Application Support/ArtCraft Launcher/cli/bin:$PATH\"";
+
 /// Settings the backend needs.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct BackendOptions {
     pub install_locations: InstallLocations,
+    /// Global opt-in for callers that don't send a resolved per-app selection.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub install_cli: bool,
+    /// macOS: apps whose separate command-line tools are installed and updated with them.
+    pub cli_apps: BTreeSet<String>,
     /// Package formats to install, best first (empty: the platform default).
     pub kinds: Vec<PackageKind>,
     /// Per-app version choices; an absent entry follows stable releases.
@@ -110,6 +196,16 @@ pub struct BackendOptions {
     pub launcher_version: VersionTrack,
     /// Offer pre-releases (`0.6.0-rc.1`) as updates.
     pub prereleases: bool,
+    /// Consent for the separate nightly context; never switches the stable install channel.
+    pub nightly_enabled: bool,
+    /// Downloads that may run at once (1 to 4; 0 for no limit).
+    pub simultaneous_downloads: u8,
+}
+
+impl BackendOptions {
+    pub fn cli_enabled(&self, app: &str) -> bool {
+        self.install_cli || self.cli_apps.contains(app)
+    }
 }
 
 /// The answer to "what's the latest release of this app?".
@@ -120,6 +216,48 @@ pub enum LatestRelease {
     None,
     /// Couldn't find out (offline, rate-limited, unreadable answer).
     Failed(String),
+}
+
+/// Nightly-only scheduling metadata. A previous success is not advanced by an offline,
+/// budget-limited or server-limited attempt. This contains no install capability or body cache.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct NightlyStatus {
+    pub attempted_at: Option<i64>,
+    pub verified_at: Option<i64>,
+    /// Catalog/discovery retry deadline; may gate the page-wide refresh controls.
+    pub retry_at: Option<i64>,
+    /// This build’s verification wait, never a gate on catalog refresh or other apps.
+    pub verification_retry_at: Option<i64>,
+    /// Inclusive lower eligibility bound from the signed catalog's reconciliation, independent of
+    /// lookup time: a clock before it (after rollback) is not current.
+    pub valid_from: Option<i64>,
+    /// Inclusive eligibility bound from the record and signed catalog, independent of lookup time.
+    pub valid_until: Option<i64>,
+    pub stale: bool,
+    pub message: Option<String>,
+}
+
+impl NightlyStatus {
+    /// Fallback freshness window; a signed source may impose an earlier eligibility bound.
+    pub const FRESH_FOR: i64 = 6 * 60 * 60;
+
+    pub fn current_verified_at(&self, now: i64) -> Option<i64> {
+        self.verified_at.filter(|&at| {
+            !self.stale
+                && now >= at
+                && now.saturating_sub(at) < Self::FRESH_FOR
+                && self.valid_from.is_none_or(|from| now >= from)
+                && self.valid_until.is_none_or(|until| now <= until)
+        })
+    }
+}
+
+/// An operation in the separate Nightly context; Open has no progress phase.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NightlyOperation {
+    Open,
+    Install,
+    Uninstall,
 }
 
 /// What a running job is doing.
@@ -135,11 +273,15 @@ pub enum JobPhase {
         total: u64,
     },
     Verifying,
+    /// Another app is downloading; this one's download starts when its turn comes.
+    Queued,
     /// The system's installer is busy with another app; this one goes next.
     Waiting,
     /// Waiting on the OS installer (MSI) or copying files.
     Installing,
     Removing,
+    /// Copying an installed app to another folder.
+    Moving,
 }
 
 /// A partly downloaded file waiting to be resumed.
@@ -152,11 +294,23 @@ pub struct PausedDownload {
 
 /// The `JobFinished` error a paused job ends with (not a failure).
 pub const PAUSED: &str = "paused";
+/// What a job paused by a connection that keeps dropping says instead of plain [`PAUSED`]: the
+/// download stopped where it was, and Resume continues it. Still a pause, not a failure
+/// ([`is_paused`]), so the UI keeps the request that started the job and sends it again.
+pub const PAUSED_BY_CONNECTION: &str = "The download paused because the connection keeps dropping. Press Resume to continue where it stopped.";
 /// The `JobFinished` error a cancelled job ends with (not a failure).
 pub const CANCELLED: &str = "cancelled";
 /// The `JobFinished` error of an install whose system prompt (password, Windows Installer) the
 /// user dismissed after the download finished (not a failure).
 pub const INSTALL_CANCELLED: &str = "install cancelled";
+
+/// Whether a `JobFinished` error means the job paused rather than failed: the download is kept
+/// and Resume sends the request that started the job again ([`Command::InstallChosen`] included,
+/// with the release and fallback the person agreed to). A pause ends a job as an error, so every
+/// pause outcome is recognised here, in one place: never by matching the message where it is shown.
+pub fn is_paused(error: &str) -> bool {
+    error == PAUSED || error == PAUSED_BY_CONNECTION
+}
 
 /// Which service an app's release information came from (the footer names them).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -201,6 +355,17 @@ impl Source {
     }
 }
 
+/// What going back to an older version puts back if it fails, when the installed version has no
+/// release of its own ([`Event::GoBackFallback`]).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum WayBack {
+    /// This published pre-release, with the installed copy's numbers.
+    Release(String),
+    /// Nothing: the installed release isn't published any more, so if going back fails the app
+    /// is left uninstalled.
+    Nothing,
+}
+
 /// Something the backend wants the UI to know.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Event {
@@ -217,18 +382,33 @@ pub enum Event {
         app: String,
         result: Result<Vec<Release>, String>,
     },
+    /// How many times every file of every release of `app`'s own repository has been downloaded.
+    DownloadCount {
+        app: String,
+        total: u64,
+    },
     /// The latest ArtCraft Launcher release, when it's newer than this one.
     LauncherUpdate(Release),
     /// The new launcher is in place (or will be, once this one exits): quit now so it can start.
     LauncherRestarting,
     /// News and alerts from ArtCraft's release feed (replaces any earlier set).
     Notices {
-        announcements: Vec<crate::feed::Notice>,
-        alerts: Vec<crate::feed::Notice>,
+        announcements: Vec<crate::notices::Notice>,
+        alerts: Vec<crate::notices::Notice>,
     },
     Detected {
         app: String,
         installed: Option<Installed>,
+    },
+    /// A launcher-managed app record remains, including when removal bookkeeping needs a retry.
+    AppManaged {
+        app: String,
+        managed: bool,
+    },
+    /// A launcher-managed CLI record remains, including when app removal needs cleanup retried.
+    CliManaged {
+        app: String,
+        managed: bool,
     },
     Progress {
         app: String,
@@ -237,6 +417,11 @@ pub enum Event {
     /// A download is paused (by the user, by a lost connection, or left over from an earlier
     /// run) and can be resumed; `None` once there's no paused download.
     Paused {
+        app: String,
+        download: Option<PausedDownload>,
+    },
+    /// A separate CLI archive waiting for `InstallCli`, reconstructed from its cached file.
+    CliPaused {
         app: String,
         download: Option<PausedDownload>,
     },
@@ -264,11 +449,51 @@ pub enum Event {
     Occupied {
         app: String,
         path: String,
+        download_again: bool,
+    },
+    /// Discarding a retained download failed. This is not a job result and must not clear a newer job.
+    DownloadDiscardFailed {
+        app: String,
+        error: String,
+    },
+    /// Going back from the installed `installed` (a version with no release of its own) to
+    /// `chosen` stopped before changing anything: if it fails, only `fallback` can be put back, a
+    /// published pre-release with the installed numbers, or nothing at all (a release since
+    /// withdrawn). `Command::InstallChosen` with `fallback` goes ahead once the person agrees.
+    GoBackFallback {
+        app: String,
+        installed: String,
+        chosen: String,
+        fallback: WayBack,
     },
     /// A job ended: `Ok` carries a short success message, `Err` what went wrong.
+    /// Clears the app's in-progress job phase in the UI.
     JobFinished {
         app: String,
         result: Result<String, String>,
+    },
+    /// A reserved Nightly job ended. Queued before another job for the same app can start.
+    NightlyJobFinished {
+        app: String,
+        operation: NightlyOperation,
+        result: Result<String, String>,
+    },
+    /// The request never acquired a reservation and does not own progress.
+    NightlyJobRefused {
+        app: String,
+        operation: NightlyOperation,
+        error: String,
+    },
+    /// A short status toast that is not tied to an install/uninstall job phase
+    /// (e.g. creating a desktop shortcut). Does not clear `Progress` state.
+    Notice {
+        app: String,
+        result: Result<String, String>,
+    },
+    /// Showing the installed Nightly copy failed. This side action does not own a job phase.
+    NightlyRevealFailed {
+        app: String,
+        error: String,
     },
     /// One picture of an app's details page, or why it couldn't be had (offline, not published,
     /// not a JPEG). `key` is the [`crate::details::Shot::key`].
@@ -276,6 +501,16 @@ pub enum Event {
         app: String,
         key: String,
         result: Result<Vec<u8>, String>,
+    },
+    NightlyStatus {
+        app: String,
+        status: NightlyStatus,
+    },
+    /// A sweep could not load/store scheduling metadata, or that same condition recovered.
+    /// This does not resolve other storage or ownership refusals.
+    NightlyScheduling {
+        app: String,
+        result: Result<(), String>,
     },
     CheckStarted,
     CheckFinished {
@@ -285,6 +520,87 @@ pub enum Event {
         /// GitHub refused more API calls until this time (Unix seconds).
         rate_limited_until: Option<i64>,
     },
+
+    /// The AI agents state: the gateway, the switch and the MCP clients. Sent when Settings asks,
+    /// after detection and after any change.
+    Mcp {
+        agents: McpAgents,
+    },
+    /// An AI agents operation failed (e.g. writing a client configuration). Carries a short, user-facing
+    /// message; the UI shows it as an error toast so a failed toggle is never silent.
+    McpError {
+        message: String,
+    },
+}
+
+/// An MCP client the launcher can add the gateway entry to.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum McpClient {
+    ClaudeDesktop,
+    ClaudeCode,
+    Cursor,
+    LmStudio,
+}
+
+/// One MCP client on this machine: whether it looks installed, and whether our entry is in it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct McpClientState {
+    pub client: McpClient,
+    pub name: String,
+    pub installed: bool,
+    pub added: bool,
+    /// The launcher can quit and start it again ([`Command::McpRestartClient`]).
+    pub restartable: bool,
+}
+
+/// One installed app agents can work with, and whether the person lets them.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct McpAppAccess {
+    pub id: String,
+    pub name: String,
+    pub allowed: bool,
+}
+
+/// Which installed apps agents can use: every one (`all`, with those installed later), or only
+/// the ones marked `allowed`.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct McpAccess {
+    pub all: bool,
+    pub apps: Vec<McpAppAccess>,
+    /// Whether the choice can be changed here. It is `false` until the gateway checks the list on
+    /// each call: a gateway that is already running keeps the apps it started with, so a change
+    /// would not take an app away from it.
+    pub editable: bool,
+}
+
+/// AI agents and the Craft apps: the `craft-ai-mcp` gateway (found beside the launcher?), the
+/// switch, and the MCP clients.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct McpAgents {
+    /// Whether AI agents are enabled for this build: the `AI-MCP` flag is on in
+    /// `ArtCraft/flags.toml` or `CRAFT_FLAGS`. It is off by default.
+    pub flag_on: bool,
+    pub gateway_found: bool,
+    pub enabled: bool,
+    /// How many installed apps agents can reach (those with a CLI that the person allows).
+    pub apps: usize,
+    /// The installed apps with a CLI, and the person's choice among them.
+    pub access: McpAccess,
+    pub clients: Vec<McpClientState>,
+    /// The gateway clients start, while agents are on: what Copy puts in a configuration.
+    pub gateway: Option<String>,
+}
+
+/// Optional launcher surfaces gated by `craft-flags` (`ArtCraft/flags.toml` or `CRAFT_FLAGS`).
+/// Every flag defaults to `false` on Stable until explicitly enabled.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct FeatureFlags {
+    /// Extensions (`craft.ing`) marketplace tab, Settings item, Search group, and community CTA.
+    pub extensions: bool,
+    /// Settings -> AI connections category (`AI-CONNECTIONS`).
+    pub ai_connections: bool,
+    /// ThemeCraft live sync and Theme dropdown in Settings -> Appearance (`THEMECRAFT-SYNC`).
+    pub themecraft_sync: bool,
 }
 
 /// What a backend can do on this platform.
@@ -300,10 +616,57 @@ pub struct Capabilities {
     /// once it has found a newer launcher, so the UI reads
     /// it again on [`Event::LauncherUpdate`].
     pub self_update: bool,
+    /// Offer "Add desktop shortcut" for installed apps (Windows desktop only).
+    pub desktop_shortcuts: bool,
 }
 
 /// The UI's view of a backend.
 pub trait Backend {
+    /// Fetch one read-only marketplace page when the user opens Extensions.
+    fn extension_catalog(&self, _offset: u32) -> Result<crate::extensions::CatalogReply, String> {
+        Err("Marketplace browsing is unavailable.".to_owned())
+    }
+
+    /// The catalog kept by the last [`Backend::save_extension_catalog`], so Extensions can show
+    /// listings at once while it asks for fresh ones. Must be quick: one small local read.
+    fn saved_extension_catalog(&self) -> Option<crate::extensions::CatalogPage> {
+        None
+    }
+
+    /// Keeps a whole catalog, read from the first page on, for the next launch. Must not block.
+    fn save_extension_catalog(&self, _catalog: &crate::extensions::CatalogPage) {}
+
+    /// Starts fetching craft.ing's featured list, which names the cover of each featured listing
+    /// ([`crate::extensions::CatalogPage::apply_featured`]). `None` when this backend has none.
+    /// Must not block.
+    fn extension_featured(&self) -> Option<crate::extensions::FeaturedReply> {
+        None
+    }
+
+    /// Starts fetching listing thumbnails from `urls` ([`crate::extensions::Listing::thumbnail_url`]);
+    /// each is answered once on the reply. `None` when this backend fetches no pictures. Must not block.
+    fn extension_thumbnails(&self, _urls: Vec<String>) -> Option<crate::extensions::ThumbnailReply> {
+        None
+    }
+
+    /// Admitted mutation/Open jobs, including the gap before their first progress event.
+    /// Must be a cheap in-memory query; metadata discovery is not an active job.
+    fn has_active_jobs(&self) -> bool {
+        false
+    }
+
+    /// Create an independent context using the same backend implementation.
+    fn nightly_context(&self) -> Option<Box<dyn Backend>> {
+        None
+    }
+
+    /// Whether this (nightly) context can discover and install new pre-release builds: the
+    /// platform's Nightly signing trust is configured. Without it the UI offers neither, while
+    /// copies already installed stay manageable. Backends with no signing trust of their own
+    /// (test doubles) can install whatever they are asked to.
+    fn nightly_available(&self) -> bool {
+        true
+    }
     fn send(&mut self, command: Command);
     /// Events since the last call, oldest first.
     fn poll(&mut self) -> Vec<Event>;
@@ -314,8 +677,20 @@ pub trait Backend {
         None
     }
     fn capabilities(&self) -> Capabilities;
+    /// Whether this launcher profile permits companion tools on supported Macs.
+    fn companion_cli_available(&self) -> bool {
+        true
+    }
+    /// Feature flags for optional launcher surfaces (all off by default on Stable).
+    fn feature_flags(&self) -> FeatureFlags {
+        FeatureFlags::default()
+    }
     /// The machine apps would be installed on (on the web: the visitor's, best guess).
     fn platform(&self) -> Option<Platform>;
+    /// A release page where a visitor can choose a download when the browser conceals their CPU.
+    fn manual_download_page(&self, _release: &Release) -> Option<String> {
+        None
+    }
     /// The cached package format and published bytes the next install would download.
     /// Unknown until the backend has planned it; this must never perform installer discovery.
     fn download_size(&self, _app: &str) -> Option<(PackageKind, u64)> {

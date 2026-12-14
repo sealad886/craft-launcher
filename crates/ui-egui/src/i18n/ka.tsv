@@ -79,6 +79,7 @@
 	Show in Explorer	Explorer-ში ჩვენება
 	Show in Files	Files-ში ჩვენება
 	Reinstall	ხელახლა ინსტალაცია
+	Add desktop shortcut	სამუშაო მაგიდის მალსახმობის დამატება
 	Uninstall…	დეინსტალაცია…
 	All releases	ყველა გამოშვება
 	ArtCraft Launcher {version} is available.	ხელმისაწვდომია ArtCraft Launcher {version}.
@@ -96,6 +97,7 @@
 	Only when I ask	მხოლოდ მოთხოვნისას
 	Automatically download and install updates	განახლებების ავტომატური ჩამოტვირთვა და ინსტალაცია
 	Ask for permission once when updating all apps	ყველა აპლიკაციის განახლებისას ნებართვის მოთხოვნა მხოლოდ ერთხელ
+	To use the tools in Terminal, add this line to your shell's start-up file:	ხელსაწყოების ტერმინალში გამოსაყენებლად დაამატეთ ეს ხაზი თქვენი shell-ის გაშვების ფაილში:
 	Notify me when an installed app has an update	შეტყობინება, როცა დაინსტალირებულ აპლიკაციას განახლება აქვს
 	Include pre-releases (betas and release candidates)	წინასწარი ვერსიების ჩართვა (ბეტა-ვერსიები და გამოშვების კანდიდატები)
 	Installing on Linux	ინსტალაცია Linux-ზე
@@ -105,6 +107,7 @@
 	Updates always use the format an app was installed with.	განახლება ყოველთვის იმ ფორმატს იყენებს, რომლითაც აპლიკაცია დაინსტალირდა.
 	Running in the background	ფონურ რეჟიმში მუშაობა
 	Keep running in the tray when the window is closed	ფანჯრის დახურვის შემდეგ მუშაობის გაგრძელება შეტყობინებების არეში
+	Hide ArtCraft Launcher from the Dock while in the background	ფონურ რეჟიმში ArtCraft Launcher-ის Dock-იდან დამალვა
 	ArtCraft Launcher is still running	ArtCraft Launcher კვლავ მუშაობს
 	It's in the tray: open it or quit it from the tray icon, or turn this off in the settings.	ის შეტყობინებების არეშია: გახსენით ან დახურეთ მისი ხატულით, ან გამორთეთ ეს ფუნქცია პარამეტრებში.
 	Show the window on the current desktop	ფანჯრის ჩვენება მიმდინარე სამუშაო მაგიდაზე
@@ -170,10 +173,16 @@
 	Move up	ზემოთ გადატანა
 	Pin to top	ზევით დამაგრება
 	Pinned	დამაგრებული
+	Pin {name} to top	{name}-ის ზევით დამაგრება
+	Unpin {name}	{name}-ის დამაგრების მოხსნა
 	Reorder {name}	{name}-ის თანმიმდევრობის შეცვლა
 	Unpin	დამაგრების მოხსნა
 	The download is still here. It's checked again, then installed.	ჩამოტვირთული ფაილი ისევ აქ არის. ჯერ ხელახლა შემოწმდება, შემდეგ დაინსტალირდება.
 	Waiting for another app…	სხვა აპლიკაციის მოლოდინი…
+	Waiting for another download…	სხვა ჩამოტვირთვის მოლოდინი…
+	Simultaneous downloads	ერთდროული ჩამოტვირთვები
+	No limit	შეზღუდვის გარეშე
+	Downloads running together share your connection, so each one is slower.	ერთად მიმდინარე ჩამოტვირთვები კავშირს იზიარებენ, ამიტომ თითოეული უფრო ნელია.
 	Waiting for other installs…	სხვა ინსტალაციების მოლოდინი…
 
 # Package formats offered for download (PackageKind::label)
@@ -184,6 +193,7 @@
 	RPM package (.rpm)	RPM პაკეტი (.rpm)
 	Arch package (.pkg.tar.zst)	Arch-ის პაკეტი (.pkg.tar.zst)
 	Flatpak bundle	Flatpak პაკეტი
+	FreeBSD package (.pkg)	FreeBSD package (.pkg)
 	Tarball (.tar.gz)	tar-არქივი (.tar.gz)
 
 # Contextual: each app's tagline, keyed by app id
@@ -201,9 +211,11 @@ gridcraft	Spreadsheets and data	ელცხრილები და მონ�
 craft-anything	Find out how any software works, then craft your own	გაიგეთ, როგორ მუშაობს ნებისმიერი პროგრამა, და შექმენით საკუთარი
 cadcraft	Computer-aided design and drafting	დაპროექტება და ნახაზები
 soundcraft	Recording, editing and mixing audio	აუდიოს ჩაწერა, რედაქტირება და მიქსირება
+loopcraft	Pattern-based music workstation	მუსიკის შექმნა განმეორებადი მუსიკალური ფრაზებით
 figcraft	Interface design and prototyping	ინტერფეისის დიზაინი და პროტოტიპირება
 solidcraft	Parametric 3D CAD	პარამეტრული 3D დაპროექტება
 mailcraft	Mail, calendar and contacts	ფოსტა, კალენდარი და კონტაქტები
+notecraft	Notes, notebooks and canvas pages	შენიშვნები, ბლოკნოტები და ტილოს გვერდები
 
 # Contextual: month abbreviations for date rendering
 month	Jan	იან
@@ -219,8 +231,8 @@ month	Oct	ოქტ
 month	Nov	ნოე
 month	Dec	დეკ
 	Not checked yet	ჯერ არ შემოწმებულა
-	GitHub's hourly limit was reached; full details return in {min} min	GitHub-ის საათობრივი ლიმიტი ამოიწურა; სრული ინფორმაცია {min} წუთში დაბრუნდება
-	GitHub limit hit; back in {min} min	GitHub-ის ლიმიტი ამოიწურა; {min} წუთში დაბრუნდება
+	Next GitHub check at {time}	GitHub-ის შემდეგი შემოწმება: {time}
+	Next check at {time}	შემდეგი შემოწმება: {time}
 	Installing for {platform}	ინსტალაცია პლატფორმისთვის: {platform}
 	Downloads for {platform}	ჩამოტვირთვები პლატფორმისთვის: {platform}
 	No downloads for this system	ამ სისტემისთვის ჩამოსატვირთი არაფერია
@@ -299,6 +311,7 @@ filter	Installed	დაინსტალირებული
 	Close (Esc)	დახურვა (Esc)
 	Features	შესაძლებლობები
 	Latest release	უახლესი გამოშვება
+	What's Changed	რა შეიცვალა
 	Version	ვერსია
 	Platforms	პლატფორმები
 	Releases	გამოშვებები
@@ -312,6 +325,7 @@ filter	Installed	დაინსტალირებული
 
 # Plural forms for Georgian (one|other; a noun after a numeral stays singular, so both forms match)
 @plural	{n} app|{n} apps	{n} აპლიკაცია|{n} აპლიკაცია
+@plural	{count} download|{count} downloads	{count} ჩამოტვირთვა|{count} ჩამოტვირთვა
 @plural	{n} min ago|{n} min ago	{n} წუთის წინ|{n} წუთის წინ
 @plural	{n} h ago|{n} h ago	{n} საათის წინ|{n} საათის წინ
 @plural	{n} day ago|{n} days ago	{n} დღის წინ|{n} დღის წინ
@@ -397,6 +411,9 @@ filter	Installed	დაინსტალირებული
 @msg	custom install folders aren't supported on this system	ამ სისტემაზე ინსტალაციის საქაღალდის არჩევა არ არის მხარდაჭერილი
 @msg	{path} already exists and wasn't installed by ArtCraft Launcher	{path} უკვე არსებობს და ის ArtCraft Launcher-ს არ დაუინსტალირებია
 @msg	couldn't move {path} to Trash ({reason}). Remove it in Finder instead.	{path} ნაგავში ვერ გადავიდა ({reason}). წაშალეთ ის Finder-ში.
+@msg	Desktop shortcut created for {name}	{name}-ის სამუშაო მაგიდის მალსახმობი შეიქმნა
+@msg	Couldn't create the desktop shortcut: {e}	სამუშაო მაგიდის მალსახმობის შექმნა ვერ მოხერხდა: {e}
+@msg	A desktop shortcut named {name} already exists	სამუშაო მაგიდის მალსახმობი სახელით {name} უკვე არსებობს
 	Apps are placed inside this folder.	აპლიკაციები ამ საქაღალდეში განთავსდება.
 	Replace what's there?	ჩანაცვლდეს არსებული?
 	{path} already exists. Installing {name} will overwrite it.	{path} უკვე არსებობს. {name}-ის ინსტალაცია მას გადააწერს.
@@ -448,3 +465,596 @@ anicraft	Classic tweens with eight easing presets and custom ease curves, plus s
 	Unlock version?	განიბლოკოს ვერსია?
 	{app} is pinned to {version}. Follow the latest release instead?	{app} ფიქსირებულია {version} ვერსიაზე. სანაცვლოდ გამოიყენოთ უახლესი გამოშვება?
 	Unlock	განბლოკვა
+
+	AI agents	AI აგენტები
+	While this is on, AI apps that use MCP, such as Claude, Cursor or LM Studio, can work with every installed Craft app through one entry. While it is off, no agent can reach them, and the entries added here are removed.	სანამ ეს ჩართულია, MCP-ის მქონე AI აპებს, მაგალითად Claude-ს, Cursor-ს ან LM Studio-ს, ერთი ჩანაწერით შეუძლიათ ყველა დაინსტალირებულ Craft აპთან მუშაობა. გამორთვისას ვერცერთი აგენტი ვერ მიაღწევს მათ და აქ დამატებული ჩანაწერები წაიშლება.
+	Quick install	სწრაფი დაყენება
+	Adds the Craft apps to that client. Restart the client afterwards.	ამატებს Craft აპებს ამ კლიენტში. შემდეგ კლიენტი გადატვირთეთ.
+	Other clients	სხვა კლიენტები
+	Copy the configuration and paste it into the client's MCP settings.	დააკოპირეთ კონფიგურაცია და ჩასვით კლიენტის MCP პარამეტრებში.
+	Copy JSON	JSON-ის კოპირება
+	Copy for VS Code	კოპირება VS Code-ისთვის
+	Copy for Codex (TOML)	კოპირება Codex-ისთვის (TOML)
+	Configuration copied.	კონფიგურაცია დაკოპირდა.
+	{client} loads its MCP servers only when it starts, so the Craft apps appear after a restart. Restarting closes {client}, including a reply it is still writing.	{client} MCP სერვერებს მხოლოდ გაშვებისას ტვირთავს, ამიტომ Craft აპები გადატვირთვის შემდეგ გამოჩნდება. გადატვირთვა ხურავს {client}-ს, მათ შორის პასუხს, რომელსაც ახლა წერს.
+	Restart {client}	{client}-ის გადატვირთვა
+	Restarting {client}…	{client} გადაიტვირთება…
+	The Craft gateway (craft-ai-mcp) is not installed beside the launcher.	Craft კარიბჭე (craft-ai-mcp) გამშვების გვერდით არ არის დაინსტალირებული.
+	Let AI agents use Craft apps	AI აგენტებს Craft აპების გამოყენების ნება
+	Apps agents can reach: {count}	აგენტებისთვის ხელმისაწვდომი აპები: {count}
+	Added	დამატებულია
+	Remove	წაშლა
+	Add	დამატება
+# The page toggle (Apps, Fonts), the Fonts page and its download switch in Settings.
+	Fonts	შრიფტები
+	Allow font downloads	შრიფტების ჩამოტვირთვის დაშვება
+	Couldn't change the font download setting: {e}	შრიფტების ჩამოტვირთვის პარამეტრის შეცვლა ვერ მოხერხდა: {e}
+	Fonts download from their sources only when you install one. Font previews have their own setting below. Every Craft app shares this setting.	შრიფტები მათი წყაროებიდან მხოლოდ მაშინ ჩამოიტვირთება, როცა შრიფტს აინსტალირებთ. შრიფტების გადახედვას ქვემოთ საკუთარი პარამეტრი აქვს. ამ პარამეტრს ყველა Craft აპლიკაცია იზიარებს.
+	Sources	წყაროები
+	Apps	აპლიკაციები
+	Fonts for every Craft app	შრიფტები ყველა Craft აპლიკაციისთვის
+# The font preview settings in Settings' Fonts box.
+	Show font previews	შრიფტების გადახედვის ჩვენება
+	Advanced	დამატებითი
+	Font preview server	შრიფტების გადახედვის სერვერი
+	Couldn't use this server: {e}	ამ სერვერის გამოყენება ვერ მოხერხდა: {e}
+	Couldn't change the font previews setting: {e}	შრიფტების გადახედვის პარამეტრის შეცვლა ვერ მოხერხდა: {e}
+	Set by {name} in the environment.	დაყენებულია გარემოში {name}-ით.
+	Fonts you haven't installed show their previews from this server, and installs try it first. Empty uses the default server.	დაუინსტალირებელი შრიფტების გადახედვა ამ სერვერიდან ჩანს და ინსტალაციაც ჯერ მას ცდის. ცარიელი ნიშნავს ნაგულისხმევ სერვერს.
+
+# New pre-release UI: explicit English fallback; translations are supplied through craft-i18n.
+	Enable developer builds	Enable developer builds
+	Enable developer builds?	Enable developer builds?
+	Install developer build	Install developer build
+	New builds as the apps evolve. Stable copies stay separate.	New builds as the apps evolve. Stable copies stay separate.
+	No developer build is available yet.	No developer build is available yet.
+	Only this developer build will be removed. Stable copies and user data are kept.	Only this developer build will be removed. Stable copies and user data are kept.
+	Only verified, isolated builds are installable. Turning this off never deletes installed copies or their data.	Only verified, isolated builds are installable. Turning this off never deletes installed copies or their data.
+	Open stable	Open stable
+	Developer Builds	Developer Builds
+	Developer Build	Developer Build
+	Developer builds are off. Installed copies and their data are kept.	Developer builds are off. Installed copies and their data are kept.
+	Developer build installation is unavailable on this platform.	Developer build installation is unavailable on this platform.
+	Show installed copy	Show installed copy
+	Stable	Stable
+	These are developer builds. They will have issues and may lose work.	These are developer builds. They will have issues and may lose work.
+	They install separately with separate settings. Keep backups: files saved by a newer build may not open in stable versions.	They install separately with separate settings. Keep backups: files saved by a newer build may not open in stable versions.
+	Try nightly builds	Try nightly builds
+	Turn off developer builds	Turn off developer builds
+	Uninstall developer build	Uninstall developer build
+	Uninstall developer build?	Uninstall developer build?
+	Uninstall developer build…	Uninstall developer build…
+
+# Nightly UI clarification (English fallback; translations are maintained in craft-i18n)
+	Developer builds are off.	Developer builds are off.
+	Installed copies and their data are kept. To discover new builds, enable developer builds in Settings.	Installed copies and their data are kept. To discover new builds, enable developer builds in Settings.
+	Installed developer build	Installed developer build
+	Nightly builds use a separate install and settings. Stable updates stay unchanged.	Nightly builds use a separate install and settings. Stable updates stay unchanged.
+
+# Availability-only Developer Builds destination. English fallback, except the channel paragraph:
+# its translation predates the rename to Developer Builds and is kept until storytold/craft-i18n updates it.
+	Could not check for developer builds.	Could not check for developer builds.
+	No developer builds are available yet.	No developer builds are available yet.
+	The developer channel is updated automatically every night with the latest code. It may have bugs, performance and stability issues, and unfinished work. Please use the stable channel for important work.	წინასწარი ვერსიების არხი ყოველ ღამე ავტომატურად განახლდება უახლესი კოდით. მასში შეიძლება იყოს შეცდომები, წარმადობისა და სტაბილურობის პრობლემები და დაუსრულებელი ფუნქციები. მნიშვნელოვანი სამუშაოსთვის გამოიყენეთ სტაბილური არხი.
+	The developer channel is updated automatically every night with the latest code. {warning} Please use the stable channel for important work.	The developer channel is updated automatically every night with the latest code. {warning} Please use the stable channel for important work.
+	It may have bugs, performance and stability issues, and unfinished work.	It may have bugs, performance and stability issues, and unfinished work.
+
+# Approved consent Copy A: translated paragraphs. The translations predate the rename to Developer Builds
+# and are kept unchanged until storytold/craft-i18n updates their wording.
+	Developer builds let you try new work early, but they will have bugs and may lose unsaved work.	წინასწარი ვერსიები სიახლეების ადრე გამოცდის საშუალებას გაძლევთ, თუმცა მათში იქნება ხარვეზები და შესაძლოა შეუნახავი ნამუშევარი დაიკარგოს.
+	They install alongside your stable apps with their own settings and data, leaving your stable setup untouched. Always back up important files before opening them in a developer build, as newer saves may not open in stable versions.	ისინი სტაბილური აპლიკაციების გვერდით, საკუთარი პარამეტრებითა და მონაცემებით ყენდება და თქვენს სტაბილურ გარემოს უცვლელად ტოვებს. მნიშვნელოვანი ფაილების წინასწარ ვერსიაში გახსნამდე ყოველთვის შექმენით მათი სარეზერვო ასლები, რადგან უფრო ახალ ვერსიებში შენახული ფაილები შესაძლოა სტაბილურ ვერსიებში აღარ გაიხსნას.
+	You can turn this off at any time without deleting your installed developer builds or their data.	ამ პარამეტრის გამორთვა ნებისმიერ დროს შეგიძლიათ, დაინსტალირებული წინასწარი ვერსიებისა და მათი მონაცემების წაშლის გარეშე.
+
+# Nightly build calendar date (date-only, never publication time or a local timestamp).
+	{month}/{day}/{year}	{day}.{month}.{year}
+
+# Distinct nightly discovery; ordinary beta/RC filtering remains unchanged.
+	Nightly builds	ღამის აწყობები
+	Discover nightly builds (Developer Builds page)	ღამის აწყობების მოძიება (Developer Builds გვერდი)
+	Separate installs, settings and data. Turning this off keeps installed copies and their data.	ცალკე ინსტალაციები, პარამეტრები და მონაცემები. გამორთვა ინარჩუნებს დაინსტალირებულ ასლებსა და მათ მონაცემებს.
+	Developer builds aren't available on this platform yet.	Developer builds aren't available on this platform yet.
+	Betas and release candidates can replace your stable installation.	ბეტა და გამოშვების კანდიდატმა ვერსიებმა შეიძლება ჩაანაცვლოს თქვენი სტაბილური ინსტალაცია.
+
+# Nightly status (English fallback; localization is maintained upstream).
+	Previous verified result is stale. Check again before installing.	Previous verified result is stale. Check again before installing.
+	Last verified: {ago}	Last verified: {ago}
+	Last attempt: {ago}	Last attempt: {ago}
+	Retry available in {minutes} min	Retry available in {minutes} min
+	Announcements	განცხადებები
+	No announcements	განცხადებები არ არის
+@plural	Announcements, {n} unread|Announcements, {n} unread	განცხადებები, {n} წაუკითხავი|განცხადებები, {n} წაუკითხავი
+# Going back from a copy whose version has no release of its own (English fallback; translations are maintained in craft-i18n).
+	Go back to {version}?	Go back to {version}?
+	{app} {installed} isn't published, so if going back to {chosen} fails, the launcher reinstalls {fallback} instead. That's most likely the version you have.	{app} {installed} isn't published, so if going back to {chosen} fails, the launcher reinstalls {fallback} instead. That's most likely the version you have.
+	Go back	Go back
+	{app} {installed} isn't published any more, so if going back to {chosen} fails, the launcher can't put it back and {app} won't be installed. You can then install it again from the launcher.	{app} {installed} isn't published any more, so if going back to {chosen} fails, the launcher can't put it back and {app} won't be installed. You can then install it again from the launcher.
+	Going back to an older version of {app} isn't available for this kind of install yet.	Going back to an older version of {app} isn't available for this kind of install yet.
+@msg	Verification of this Developer Build is waiting for the server’s retry deadline. Refreshing the catalog does not bypass that wait.	Verification of this Developer Build is waiting for the server’s retry deadline. Refreshing the catalog does not bypass that wait.
+
+# Developer Builds card and operation feedback
+	Available · {date}	Available · {date}
+	Available: {version}	Available: {version}
+	Build details	Build details
+	Build info is outdated.	Build info is outdated.
+	Check for updates.	Check for updates.
+	Couldn’t check {app} for updates: {reason}	Couldn’t check {app} for updates: {reason}
+	Couldn’t finish installing the {app} developer build: {reason}	Couldn’t finish installing the {app} developer build: {reason}
+	Couldn’t finish uninstalling the {app} developer build: {reason}	Couldn’t finish uninstalling the {app} developer build: {reason}
+	Couldn’t open the {app} developer build: {reason}	Couldn’t open the {app} developer build: {reason}
+	Couldn’t show the {app} developer build: {reason}	Couldn’t show the {app} developer build: {reason}
+	Couldn’t verify the latest build.	Couldn’t verify the latest build.
+	Installed · {date}	Installed · {date}
+	Installed: {version}	Installed: {version}
+	Last seen	Last seen
+	Last seen · {date}	Last seen · {date}
+	Last seen: {version}	Last seen: {version}
+	No verified build information.	No verified build information.
+	Not checked yet.	Not checked yet.
+	This build can’t be installed.	This build can’t be installed.
+	Update available · {date}	Update available · {date}
+	Wait for the next check.	Wait for the next check.
+	{app} developer build: {reason}	{app} developer build: {reason}
+	Check for updates to install.	Check for updates to install.
+	Show in folder	Show in folder
+	Check details	Check details
+	Couldn’t check for developer builds.	Couldn’t check for developer builds.
+	Developer builds need attention.	Developer builds need attention.
+	No developer builds available · checked {ago}	No developer builds available · checked {ago}
+	Some apps couldn’t be checked.	Some apps couldn’t be checked.
+	Some apps still need to be checked.	Some apps still need to be checked.
+	Try checking again.	Try checking again.
+	Nightly only	მხოლოდ ღამის ვერსია
+	Available in Developer Builds	ხელმისაწვდომია Developer Builds-ში
+stencilcraft	Vinyl, stencil and laser cut studio	ვინილის, ტრაფარეტებისა და ლაზერული ჭრის სტუდია
+	Icon size	ხატულის ზომა
+	Small	პატარა
+	Medium	საშუალო
+	Large	დიდი
+	All apps	ყველა აპი
+	Extensions	გაფართოებები
+	Filter extensions	გაფართოებების გაფილტვრა
+	No matching extensions	შესაბამისი გაფართოებები ვერ მოიძებნა
+	Retry	ხელახლა ცდა
+	Connection lost	კავშირი გაწყდა
+	Installed for the Craft apps only: the copy into the system font folder was refused	დაყენებულია მხოლოდ Craft-ის აპებისთვის: სისტემის შრიფტების საქაღალდეში კოპირება უარყოფილია
+	The font is no longer installed, so it was not shared	შრიფტი აღარ არის დაყენებული, ამიტომ არ გაზიარებულა
+	Previous	წინა
+	Next	შემდეგი
+	General	ზოგადი
+	Storage	საცავი
+	Overview	მიმოხილვა
+	Gallery	Gallery
+	Manage	მართვა
+	Discover	აღმოჩენა
+	View	ხედი
+	All fonts	ყველა შრიფტი
+	Favourites	რჩეულები
+	Filters	ფილტრები
+	Search fonts	შრიფტების ძიება
+	Preview	წინასწარი ხედი
+	Make every pixel yours	მიეცით ყოველ პიქსელს თქვენი სახე
+	Variable fonts	ცვლადი შრიფტები
+	No fonts found	შრიფტი ვერ მოიძებნა
+	Description	აღწერა
+	Publisher	გამომცემელი
+	Actions	მოქმედებები
+	Search apps, fonts, extensions	აპების, შრიფტებისა და გაფართოებების ძიება
+	Loading…	იტვირთება…
+	Results: {count}	შედეგები: {count}
+	About this app	ამ აპის შესახებ
+	Installation	ინსტალაცია
+	Top rated	მაღალი შეფასებით
+	Browse by Craft app	დათვალიერება Craft აპის მიხედვით
+	New on craft.ing	ახალი craft.ing-ზე
+	Theme	თემა
+	Density	სიმჭიდროვე
+	Compact	კომპაქტური
+	Comfortable	თავისუფალი
+	Text size	ტექსტის ზომა
+	Unread	წაუკითხავი
+	Mark all read	ყველას წაკითხულად მონიშვნა
+	View announcement	განცხადების ნახვა
+	Add a community app	თემის აპის დამატება
+	Browse community projects on craft.ing.	დაათვალიერეთ თემის პროექტები craft.ing-ზე.
+	Open Extensions	გაფართოებების გახსნა
+	Custom app icons	აპების მორგებული ხატულები
+	Change icon	ხატულის შეცვლა
+	Set icon	ხატულის დაყენება
+	Reset icon	ხატულის აღდგენა
+	{count} downloads · {size}	{count} ჩამოტვირთვა · {size}
+	All categories	ყველა კატეგორია
+	Close matches for “{query}”	„{query}“ — მსგავსი შედეგები
+	Works with	Works with
+	Mode	Mode
+	Themes and presets	Themes and presets
+	Show less	Show less
+	View all	View all
+	Update all	ყველას განახლება
+	Sort available: {order}	Sort available: {order}
+	No stable release	No stable release
+	Featured	Featured
+	Follow the system or choose a mode.	Follow the system or choose a mode.
+	Launcher color palette.	Launcher color palette.
+	Logo	Logo
+	The ArtCraft logo in the header.	The ArtCraft logo in the header.
+	Wordmark	Wordmark
+	Wordmark, accent A	Wordmark, accent A
+	Accent wordmark	Accent wordmark
+	A mark	A mark
+	Accent A mark	Accent A mark
+	A mark on accent	A mark on accent
+	Comfortable gives controls more room.	Comfortable gives controls more room.
+	Scales interface text.	Scales interface text.
+	Sets the app icon size on catalog cards.	Sets the app icon size on catalog cards.
+	{count} styles	{count} styles
+	View details	View details
+	Catalog source	Catalog source
+	App access	App access
+	Reset filters	Reset filters
+	Script	Script
+	Any script	Any script
+	Any language	Any language
+	Source	Source
+	All sources	All sources
+	Catalog order	Catalog order
+	Styles	Styles
+	Category	Category
+	All types	All types
+	{count} extensions	{count} extensions
+	By {name}	ავტორი: {name}
+	Current Version	დაინსტალირებული ვერსია
+	Available Version	Available Version
+	Search apps, fonts	Search apps, fonts
+	AI connections	AI connections
+	AI provider connections are not configurable in this build yet.	AI provider connections are not configurable in this build yet.
+	Release	Release
+	App size	App size
+	Beta	Beta
+	Support	Support
+	Source code	Source code
+	App website	App website
+	Release history	Release history
+	What's new in {version}	What's new in {version}
+	Released {date} · {channel}	Released {date} · {channel}
+	Installing {version} keeps it pinned.	Installing {version} keeps it pinned.
+	Files saved by a newer version may not open in an older one.	Files saved by a newer version may not open in an older one.
+	Pause	Pause
+	Downloading {name} {version}	Downloading {name} {version}
+	Nightly settings	ღამის აწყობების პარამეტრები
+	Build {id}	აწყობა {id}
+	Custom	Custom
+	Lock card order	Lock card order
+	Unlock card order	Unlock card order
+	Back to top	Back to top
+	Installed with	Installed with
+	Pinned to {version}	Pinned to {version}
+	Location	Location
+	Copy path	Copy path
+	Launch options	Launch options
+	Keep running in the tray	Keep running in the tray
+	When you close the window. Open or quit it from the tray icon.	When you close the window. Open or quit it from the tray icon.
+	Open on the current desktop	Open on the current desktop
+	Shows the window on the desktop you are using.	Shows the window on the desktop you are using.
+	Opens ArtCraft Launcher when you sign in.	Opens ArtCraft Launcher when you sign in.
+	Start with Windows	Start with Windows
+	Start at login	Start at login
+	Only show apps made by the Craft team.	Only show apps made by the Craft team.
+	Open Discord	Open Discord
+	The launcher follows your system language unless you pick one.	The launcher follows your system language unless you pick one.
+	Automatic	Automatic
+	Runtime & folders	Runtime & folders
+	Tray status	Tray status
+	Active	Active
+	On	On
+	Off	Off
+	Install scope	Install scope
+	Per user	Per user
+	All users	All users
+	Program folder	Program folder
+	Config & logs	Config & logs
+	Open config	Open config
+	Open logs	Open logs
+	Couldn't open the folder: {e}	Couldn't open the folder: {e}
+	How often the launcher looks for new versions.	How often the launcher looks for new versions.
+	Install updates automatically	Install updates automatically
+	Downloads and installs app updates in the background.	Downloads and installs app updates in the background.
+	Notify me when an update is ready	Notify me when an update is ready
+	Shows a notification when an installed app has an update.	Shows a notification when an installed app has an update.
+	Ask for permission once	Ask for permission once
+	One prompt covers every app when you update them all.	One prompt covers every app when you update them all.
+	Release channel	Release channel
+	Beta gets features early and can replace your stable installation. Each app can override this.	Beta gets features early and can replace your stable installation. Each app can override this.
+	Default channel	Default channel
+	Check now	Check now
+	Stay on the newest version, or keep one you choose.	Stay on the newest version, or keep one you choose.
+	Version {version} is available	Version {version} is available
+	Up to date · checked {ago}	Up to date · checked {ago}
+	Full release notes	Full release notes
+	Scales text only. Controls and icons stay the same size.	Scales text only. Controls and icons stay the same size.
+	Sets app icon size on cards in Apps and Nightly.	Sets app icon size on cards in Apps and Nightly.
+	ArtCraft apps only · Community apps keep their own icons	ArtCraft apps only · Community apps keep their own icons
+	Custom icon	Custom icon
+	Default icon	Default icon
+	Change	Change
+	Reset	Reset
+	Live preview	Live preview
+	Mode, Density, Text size and Icon size change this preview as you choose them. Text size scales text only; Icon size scales app icons.	Mode, Density, Text size and Icon size change this preview as you choose them. Text size scales text only; Icon size scales app icons.
+	Update app shortcuts	Update app shortcuts
+	Also update desktop and Start menu shortcut icons when you set a custom app icon	Also update desktop and Start menu shortcut icons when you set a custom app icon
+	Also update the app's menu icon when you set a custom app icon	Also update the app's menu icon when you set a custom app icon
+	Shortcut updated	Shortcut updated
+	Shortcut is shared by all users	Shortcut is shared by all users
+	No shortcut to update	No shortcut to update
+	Shortcut not updated	Shortcut not updated
+	Measuring…	Measuring…
+	{size} of paused and unfinished downloads. They are removed after 30 days.	{size} of paused and unfinished downloads. They are removed after 30 days.
+	Downloads cache	Downloads cache
+	Clear cache	Clear cache
+	Finish or cancel downloads before clearing the cache	Finish or cancel downloads before clearing the cache
+	Couldn't clear the cache: {e}	Couldn't clear the cache: {e}
+	Storage locations	Storage locations
+	Installed apps	Installed apps
+	Installer cache	Installer cache
+	Downloads cache cleared	Downloads cache cleared
+	Space used by apps	Space used by apps
+	{size} in total	{size} in total
+	{count} installed	{count} installed
+	Disk & folders	Disk & folders
+	Disk	Disk
+	Drive {name}	Drive {name}
+	{size} free	{size} free
+	{used} used of {total}	{used} used of {total}
+	Open apps	Open apps
+	Open cache	Open cache
+	Couldn't move the downloads: {e}	Couldn't move the downloads: {e}
+	Moving downloads…	Moving downloads…
+	Change moves the downloads there, into a folder of the launcher's own.	Change moves the downloads there, into a folder of the launcher's own.
+	Moving…	Moving…
+	Installed for all users. Moving it needs the launcher's signed helper, which is not available yet.	Installed for all users. Moving it needs the launcher's signed helper, which is not available yet.
+	The system's installer keeps this copy, so the launcher can't move it.	The system's installer keeps this copy, so the launcher can't move it.
+	Wait until this app's current job has finished.	Wait until this app's current job has finished.
+	Move {name}	Move {name}
+	Move	Move
+	Open {name}	Open {name}
+	Agent apps	Agent apps
+	MCP config preview	MCP config preview
+	Snippet copied by Copy JSON	Snippet copied by Copy JSON
+	No supported AI app was found on this computer.	No supported AI app was found on this computer.
+	The configuration shows here while the Craft gateway is installed.	The configuration shows here while the Craft gateway is installed.
+	Fonts download from their sources only when you install one. Every Craft app shares this setting.	Fonts download from their sources only when you install one. Every Craft app shares this setting.
+	Fonts you haven't installed show a preview from the font server.	Fonts you haven't installed show a preview from the font server.
+	Off: installing also copies fonts to your system's fonts folder, for all apps. Fonts already installed keep their own setting.	Off: installing also copies fonts to your system's fonts folder, for all apps. Fonts already installed keep their own setting.
+	Keep fonts in Craft apps only	Keep fonts in Craft apps only
+	Couldn't change where new fonts go: {e}	Couldn't change where new fonts go: {e}
+	Empty uses the default server. Installs try it first.	Empty uses the default server. Installs try it first.
+	Default	Default
+	Shared fonts	Shared fonts
+	This computer has no shared font folder.	This computer has no shared font folder.
+	Shared folder	Shared folder
+	Every Craft app reads its fonts from this folder.	Every Craft app reads its fonts from this folder.
+	Open fonts folder	Open fonts folder
+	Font sources	Font sources
+	Built-in index	Built-in index
+	Remove {source}	Remove {source}
+	Not curated	Not curated
+	Changed since added	Changed since added
+	The index at this address isn't the one first downloaded from it. Check the source before installing from it.	The index at this address isn't the one first downloaded from it. Check the source before installing from it.
+	Add a source	Add a source
+	Index address	Index address
+	A source you add isn't reviewed: add only indexes you trust. Every font is still checked against its index before it is used.	A source you add isn't reviewed: add only indexes you trust. Every font is still checked against its index before it is used.
+	Downloading the sources…	Downloading the sources…
+	Update sources	Update sources
+	Allow downloads to update	Allow downloads to update
+	Added. It downloads once downloads are allowed.	Added. It downloads once downloads are allowed.
+	The source couldn't be added: {error}	The source couldn't be added: {error}
+	The source couldn't be removed: {error}	The source couldn't be removed: {error}
+	{families} across {sources}	{families} across {sources}
+	Update extensions automatically	Update extensions automatically
+	Coming later. The launcher does not install or update extensions yet.	Coming later. The launcher does not install or update extensions yet.
+	Extra plugin folder	Extra plugin folder
+	Coming later. The launcher does not load plugins from a folder yet.	Coming later. The launcher does not load plugins from a folder yet.
+	Safety	Safety
+	Extensions from other makers	Extensions from other makers
+	Coming later, once review and signing are in place.	Coming later, once review and signing are in place.
+	The launcher lists extensions from craft.ing. It does not install or track them yet.	The launcher lists extensions from craft.ing. It does not install or track them yet.
+	Network	Network
+	Proxy	Proxy
+	System	System
+	Uses the proxy environment variables, then the system proxy. Automatic configuration is not supported.	Uses the proxy environment variables, then the system proxy. Automatic configuration is not supported.
+	Reset the launcher	Reset the launcher
+	Reset…	Reset…
+	This cannot be undone.	This cannot be undone.
+	Puts every setting back to its default and clears the download cache. Installed apps and your files stay.	Puts every setting back to its default and clears the download cache. Installed apps and your files stay.
+	Settings were reset.	Settings were reset.
+	Settings were reset. The download cache was not cleared: {e}	Settings were reset. The download cache was not cleared: {e}
+	Diagnostics	Diagnostics
+	Platform	Platform
+	Unknown	Unknown
+	Before you reset, copy the settings file from the config folder.	Before you reset, copy the settings file from the config folder.
+	Copy diagnostics	Copy diagnostics
+	Diagnostics copied.	Diagnostics copied.
+	Coming later. The launcher shows the connections saved for the Craft apps. It cannot add, change or test one yet.	Coming later. The launcher shows the connections saved for the Craft apps. It cannot add, change or test one yet.
+	On this computer	On this computer
+	Online	Online
+	Key saved	Key saved
+	Manage {name}	Manage {name}
+	No AI connection is saved yet.	No AI connection is saved yet.
+	Add connection	Add connection
+	Which app uses which	Which app uses which
+	No app has chosen a connection of its own.	No app has chosen a connection of its own.
+	Apps without a choice of their own use the default connection.	Apps without a choice of their own use the default connection.
+	Credentials & routing	Credentials & routing
+	Saved keys	Saved keys
+	Local connections	Local connections
+	Feature flag	Feature flag
+	Flag key	Flag key
+	Hidden (off)	Hidden (off)
+	This page shows only while the flag is on.	This page shows only while the flag is on.
+	Test all connections	Test all connections
+	All {count} installed apps. An app you install later is included.	All {count} installed apps. An app you install later is included.
+	{count} of {total} installed apps. New apps stay off until you turn them on.	{count} of {total} installed apps. New apps stay off until you turn them on.
+	Apps agents can use	Apps agents can use
+	Change app access	Change app access
+	Changing this comes later.	Changing this comes later.
+	Choose which Craft apps AI agents can use.	Choose which Craft apps AI agents can use.
+	All installed apps	All installed apps
+	Includes apps you install later.	Includes apps you install later.
+	Only apps I choose	Only apps I choose
+	New apps stay off until you turn them on.	New apps stay off until you turn them on.
+	Search installed apps	Search installed apps
+	No installed Craft app works with agents yet.	No installed Craft app works with agents yet.
+	No app matches the search.	No app matches the search.
+	{count} of {total} apps	{count} of {total} apps
+	MCP connections	MCP connections
+	Allow MCP connections to Craft apps	Allow MCP connections to Craft apps
+	MCP clients	MCP clients
+	Apps MCP clients can use	Apps MCP clients can use
+	Choose which Craft apps MCP clients can use.	Choose which Craft apps MCP clients can use.
+	No installed Craft app works with MCP yet.	No installed Craft app works with MCP yet.
+	While this is on, AI apps that use MCP, such as Claude, Cursor or LM Studio, can work with every installed Craft app through one entry. While it is off, no MCP client can reach them, and the entries added here are removed.	While this is on, AI apps that use MCP, such as Claude, Cursor or LM Studio, can work with every installed Craft app through one entry. While it is off, no MCP client can reach them, and the entries added here are removed.
+	Nightly builds are on	Nightly builds are on
+	Nightly builds are off	Nightly builds are off
+	Experimental apps with separate installations, settings and data.	Experimental apps with separate installations, settings and data.
+	Turning this off keeps installed Nightly copies and their data.	Turning this off keeps installed Nightly copies and their data.
+	Turn off Nightly builds	Turn off Nightly builds
+	Enable Nightly builds…	Enable Nightly builds…
+	Nightly apps don't take MCP connections yet.	Nightly apps don't take MCP connections yet.
+	Enable Nightly builds first. Stays off by default even when Nightly builds are enabled.	Enable Nightly builds first. Stays off by default even when Nightly builds are enabled.
+	Allow MCP connections for Nightly apps	Allow MCP connections for Nightly apps
+	Uses the Windows setting unless you set one.	Uses the Windows setting unless you set one.
+	Clears settings and caches. Installed apps and your files stay.	Clears settings and caches. Installed apps and your files stay.
+	Diagnostics & backup	Diagnostics & backup
+	UI engine	UI engine
+	Config file	Config file
+	Before resetting	Before resetting
+	Export a copy of app.ron or grab diagnostics before resetting launcher state.	Export a copy of app.ron or grab diagnostics before resetting launcher state.
+	Export settings…	Export settings…
+	Settings exported.	Settings exported.
+	Couldn't export the settings: {e}	Couldn't export the settings: {e}
+	Enable Nightly builds?	Enable Nightly builds?
+	Experimental builds may crash or lose unsaved work.	Experimental builds may crash or lose unsaved work.
+	Each Nightly installs alongside its Stable app, with separate settings and data.	Each Nightly installs alongside its Stable app, with separate settings and data.
+	Back up important files. Files saved in Nightly may not open in Stable.	Back up important files. Files saved in Nightly may not open in Stable.
+	Enabling discovery does not install any apps.	Enabling discovery does not install any apps.
+	Enable Nightly builds	Enable Nightly builds
+	API & Local Models	API & Local Models
+	A change applies the next time an AI app connects. One that is running keeps the apps it started with.	A change applies the next time an AI app connects. One that is running keeps the apps it started with.
+	Windows removes this app, then installs it again in the folder you pick. That needs a connection.	Windows removes this app, then installs it again in the folder you pick. That needs a connection.
+	Works with app	Works with app
+	Publisher (craft.ing)	Publisher (craft.ing)
+	Official	Official
+	{count} matching on craft.ing	{count} matching on craft.ing
+	List	List
+	Font	Font
+	Styles & source	Styles & source
+	Clear all	Clear all
+	{matched} of {total} fonts	{matched} of {total} fonts
+	Shared AI models	Shared AI models
+	Model files the Craft apps share. Change the folder in an app's AI settings.	Model files the Craft apps share. Change the folder in an app's AI settings.
+	Open models	Open models
+	Browse by type	Browse by type
+	Type	Type
+	Not rated yet	Not rated yet
+	Rating	Rating
+	Sort by	Sort by
+	Listed	Listed
+	Tags	Tags
+	Links	Links
+	License	License
+	Wiki	Wiki
+	Partner	Partner
+	Games	Games
+	Plugins	Plugins
+	Mods	Mods
+	Themes	Themes
+	Show	Show
+	Hide	Hide
+
+	Install command-line tool and keep it up to date	ბრძანების ხაზის ხელსაწყოს დაყენება და განახლება
+	Install or repair command-line tool	ბრძანების ხაზის ხელსაწყოს დაყენება ან შეკეთება
+	Install command-line tools alongside apps by default	ნაგულისხმევად ბრძანების ხაზის ხელსაწყოების აპლიკაციებთან ერთად დაყენება
+	Available tools are installed on the next app install or update. Change individual apps in their menus.	ხელმისაწვდომი ხელსაწყოები აპლიკაციის შემდეგი დაყენების ან განახლებისას დაყენდება. ცალკეული აპლიკაციების არჩევანი მათ მენიუებში შეცვალეთ.
+	Uninstall command-line tool…	ბრძანების ხაზის ხელსაწყოს წაშლა…
+	Uninstall command-line tool?	წაიშალოს ბრძანების ხაზის ხელსაწყო?
+	Only the command-line tool will be removed. Your documents and settings stay.	წაიშლება მხოლოდ ბრძანების ხაზის ხელსაწყო. თქვენი დოკუმენტები და პარამეტრები შენარჩუნდება.
+
+# CLI install, update, removal and recovery messages. Names, versions and paths stay literal; nested known errors may be translated.
+@msg	{name} command-line tool {version} was installed	{name}-ის ბრძანების ხაზის ხელსაწყო {version} დაყენებულია
+@msg	{name} command-line tool was removed	{name}-ის ბრძანების ხაზის ხელსაწყო წაშლილია
+@msg	{name} command-line tool couldn't be removed ({error}); its record was kept for retry.	{name}-ის ბრძანების ხაზის ხელსაწყო ვერ წაიშალა ({error}); ჩანაწერი ხელახალი მცდელობისთვის შენარჩუნდა.
+@msg	{name} was removed, but its command-line tool couldn't be removed ({error}); its record was kept for retry.	{name} წაიშალა, მაგრამ მისი ბრძანების ხაზის ხელსაწყო ვერ წაიშალა ({error}); ჩანაწერი ხელახალი მცდელობისთვის შენარჩუნდა.
+@msg	{removed}, but its removal record couldn't be saved ({error}); its record was kept for retry.	{removed}, მაგრამ წაშლის ჩანაწერი ვერ შეინახა ({error}); ჩანაწერი ხელახალი მცდელობისთვის შენარჩუნდა.
+@msg	Enable this app's command-line tool on macOS before installing it.	დაყენებამდე macOS-ზე ჩართეთ ამ აპლიკაციის ბრძანების ხაზის ხელსაწყო.
+@msg	Check for updates before installing the command-line tool.	ბრძანების ხაზის ხელსაწყოს დაყენებამდე შეამოწმეთ განახლებები.
+@msg	Check for updates after changing the selected version before installing the command-line tool.	არჩეული ვერსიის შეცვლის შემდეგ ბრძანების ხაზის ხელსაწყოს დაყენებამდე შეამოწმეთ განახლებები.
+@msg	Install the selected app version before installing its matching command-line tool.	შესაბამისი ბრძანების ხაზის ხელსაწყოს დაყენებამდე დააყენეთ აპლიკაციის არჩეული ვერსია.
+@msg	command-line tools aren't installed in portable mode	პორტატულ რეჟიმში ბრძანების ხაზის ხელსაწყოები არ ყენდება
+@msg	this release has no command-line tool; the installed tool stays at {version}	ამ გამოშვებას ბრძანების ხაზის ხელსაწყო არ ახლავს; დაყენებული ხელსაწყო {version} ვერსიაზე დარჩება
+@msg	this release has no command-line tool for this platform	ამ გამოშვებას ამ პლატფორმისთვის ბრძანების ხაზის ხელსაწყო არ ახლავს
+@msg	command-line tool installation is only available on macOS	ბრძანების ხაზის ხელსაწყოს დაყენება მხოლოდ macOS-ზეა ხელმისაწვდომი
+@msg	ArtCraft Launcher has no macOS signing team recorded for this app, so its command-line tool wasn't installed	ArtCraft Launcher-ში ამ აპლიკაციისთვის macOS-ის ხელმომწერი გუნდი მითითებული არ არის, ამიტომ მისი ბრძანების ხაზის ხელსაწყო არ დაყენდა
+@msg	no macOS signing team is configured for this app	ამ აპლიკაციისთვის macOS-ის ხელმომწერი გუნდი გამართული არ არის
+@msg	no valid macOS signing team is configured, so the command-line tool wasn't installed	macOS-ის მოქმედი ხელმომწერი გუნდი გამართული არ არის, ამიტომ ბრძანების ხაზის ხელსაწყო არ დაყენდა
+@msg	{name}'s command-line tool download does not match the advertised version {version}.	{name}-ის ბრძანების ხაზის ხელსაწყოს ჩამოტვირთვა გამოცხადებულ {version} ვერსიას არ შეესაბამება.
+@msg	{path} already exists and wasn't made by ArtCraft Launcher, so the command-line tool wasn't installed	{path} უკვე არსებობს და ArtCraft Launcher-ს არ შეუქმნია, ამიტომ ბრძანების ხაზის ხელსაწყო არ დაყენდა
+@msg	{path} is a link, so the command-line tool wasn't installed	{path} ბმულია, ამიტომ ბრძანების ხაზის ხელსაწყო არ დაყენდა
+@msg	{path} isn't a folder, so the command-line tool wasn't installed	{path} საქაღალდე არ არის, ამიტომ ბრძანების ხაზის ხელსაწყო არ დაყენდა
+@msg	the download doesn't contain {name}	ჩამოტვირთვა {name}-ს არ შეიცავს
+@msg	couldn't read the command-line tool's unusual path	ბრძანების ხაზის ხელსაწყოს უჩვეულო ბილიკი ვერ წაიკითხა
+@msg	couldn't read the command-line tool's version ({error})	ბრძანების ხაზის ხელსაწყოს ვერსია ვერ წაიკითხა ({error})
+@msg	the command-line tool didn't report a recognizable version	ბრძანების ხაზის ხელსაწყომ ამოსაცნობი ვერსია არ მიუთითა
+@msg	the requested command-line tool version isn't valid	ბრძანების ხაზის ხელსაწყოს მოთხოვნილი ვერსია არასწორია
+@msg	the command-line tool reports version {actual}, but this release requires {expected}	ბრძანების ხაზის ხელსაწყო {actual} ვერსიას მიუთითებს, მაგრამ ეს გამოშვება {expected}-ს მოითხოვს
+@msg	couldn't move the old command-line tool aside ({error})	ძველი ბრძანების ხაზის ხელსაწყო გვერდზე ვერ გადაიტანა ({error})
+@msg	couldn't put the command-line tool in place ({error})	ბრძანების ხაზის ხელსაწყო ვერ განათავსა ({error})
+@msg	couldn't save the command-line tool's record ({error})	ბრძანების ხაზის ხელსაწყოს ჩანაწერი ვერ შეინახა ({error})
+@msg	couldn't remove the new tool ({error})	ახალი ხელსაწყო ვერ წაიშალა ({error})
+@msg	couldn't restore the old tool ({error})	ძველი ხელსაწყო ვერ აღდგა ({error})
+@msg	couldn't remove the new link ({error})	ახალი ბმული ვერ წაიშალა ({error})
+@msg	couldn't restore the old link ({error})	ძველი ბმული ვერ აღდგა ({error})
+@msg	couldn't read the command-line tool ZIP ({error})	ბრძანების ხაზის ხელსაწყოს ZIP ვერ წაიკითხა ({error})
+@msg	the command-line tool ZIP contains duplicate paths	ბრძანების ხაზის ხელსაწყოს ZIP განმეორებით ბილიკებს შეიცავს
+@msg	the command-line tool ZIP contains too many entries	ბრძანების ხაზის ხელსაწყოს ZIP ზედმეტად ბევრ ჩანაწერს შეიცავს
+@msg	the command-line tool ZIP exceeds the maximum unpacked size	ბრძანების ხაზის ხელსაწყოს ZIP გახსნის შემდეგ ზომის ზედა ზღვარს აჭარბებს
+@msg	the command-line tool ZIP contains an unsafe path	ბრძანების ხაზის ხელსაწყოს ZIP სახიფათო ბილიკს შეიცავს
+@msg	the command-line tool ZIP contains an unsafe path, link or special file	ბრძანების ხაზის ხელსაწყოს ZIP სახიფათო ბილიკს, ბმულს ან სპეციალურ ფაილს შეიცავს
+@msg	the command-line tool ZIP has a nonempty directory entry	ბრძანების ხაზის ხელსაწყოს ZIP არაცარიელ საქაღალდის ჩანაწერს შეიცავს
+@msg	the command-line tool ZIP has an unexpected unpacked size	ბრძანების ხაზის ხელსაწყოს ZIP-ის გახსნილი ზომა მოულოდნელია
+@msg	couldn't check the tool's unusual path, so it wasn't installed	ხელსაწყოს უჩვეულო ბილიკი ვერ შემოწმდა, ამიტომ არ დაყენდა
+@msg	macOS verification of the command-line tool (signature integrity) did not succeed ({error}), so it wasn't installed	ბრძანების ხაზის ხელსაწყოს შემოწმება macOS-ზე (ხელმოწერის მთლიანობა) ვერ შესრულდა ({error}), ამიტომ არ დაყენდა
+@msg	macOS verification of the command-line tool (developer identity) did not succeed ({error}), so it wasn't installed	ბრძანების ხაზის ხელსაწყოს შემოწმება macOS-ზე (დეველოპერის ვინაობა) ვერ შესრულდა ({error}), ამიტომ არ დაყენდა
+@msg	macOS verification of the command-line tool (notarization) did not succeed ({error}), so it wasn't installed	ბრძანების ხაზის ხელსაწყოს შემოწმება macOS-ზე (ნოტარიზაცია) ვერ შესრულდა ({error}), ამიტომ არ დაყენდა
+@msg	{path} already exists and doesn't point to this command-line tool, so it wasn't replaced	{path} უკვე არსებობს და ამ ბრძანების ხაზის ხელსაწყოზე არ მიუთითებს, ამიტომ არ ჩანაცვლდა
+@msg	the command-line tool's removal record doesn't match this app, so nothing was removed	ბრძანების ხაზის ხელსაწყოს წაშლის ჩანაწერი ამ აპლიკაციას არ შეესაბამება, ამიტომ არაფერი წაშლილა
+@msg	{path} isn't a real folder, so nothing was removed through it	{path} ნამდვილი საქაღალდე არ არის, ამიტომ მისი გავლით არაფერი წაშლილა
+@msg	couldn't inspect {path} ({error})	{path} ვერ შემოწმდა ({error})
+@msg	couldn't create {path} ({error})	{path} ვერ შეიქმნა ({error})
+@msg	couldn't create a staging folder in {path} ({error})	{path}-ში დროებითი საქაღალდე ვერ შეიქმნა ({error})
+@msg	couldn't make {name} runnable ({error})	{name} გასაშვებად ვერ მომზადდა ({error})
+@msg	couldn't link {path} ({error})	{path}-ის ბმული ვერ შეიქმნა ({error})
+@msg	couldn't remove {path} ({error})	{path} ვერ წაიშალა ({error})
+@msg	{error}; {restore}; recovery files were kept at {path}	{error}; {restore}; აღდგენის ფაილები {path}-ში შენარჩუნდა
+@msg	couldn't discard {path} ({error})	{path} ვერ გაუქმდა ({error})
+@msg	Couldn't inspect {path} ({error}); its removal record was kept for retry.	{path} ვერ შემოწმდა ({error}); წაშლის ჩანაწერი ხელახალი მცდელობისთვის შენარჩუნდა.
+@msg	{path} is still present but couldn't be identified as {name}; it was left alone and its removal record was kept for retry.	{path} ჯერ კიდევ არსებობს, მაგრამ ვერ დადასტურდა, რომ ის {name}-ია; უცვლელად დარჩა და წაშლის ჩანაწერი ხელახალი მცდელობისთვის შენარჩუნდა.
+@msg	{name} installed: {version} ({cli})	{name} დაინსტალირდა: {version} ({cli})
+@msg	{name} installed: {version} (its command-line tool wasn't installed: {error})	{name} დაინსტალირდა: {version} (მისი ბრძანების ხაზის ხელსაწყო არ დაყენდა: {error})
+@msg	{name} installed: {version} (this release publishes no checksum, so only its size was checked) ({cli})	{name} დაინსტალირდა: {version} (ეს გამოშვება საკონტროლო ჯამს არ აქვეყნებს, ამიტომ მხოლოდ ზომა შემოწმდა) ({cli})
+@msg	{name} installed: {version} (this release publishes no checksum, so only its size was checked) (its command-line tool wasn't installed: {error})	{name} დაინსტალირდა: {version} (ეს გამოშვება საკონტროლო ჯამს არ აქვეყნებს, ამიტომ მხოლოდ ზომა შემოწმდა) (მისი ბრძანების ხაზის ხელსაწყო არ დაყენდა: {error})
+@msg	{name} updated to {version} ({cli})	{name} განახლდა ვერსიამდე {version} ({cli})
+@msg	{name} updated to {version} (its command-line tool wasn't installed: {error})	{name} განახლდა ვერსიამდე {version} (მისი ბრძანების ხაზის ხელსაწყო არ დაყენდა: {error})
+@msg	{name} updated to {version} (this release publishes no checksum, so only its size was checked) ({cli})	{name} განახლდა ვერსიამდე {version} (ეს გამოშვება საკონტროლო ჯამს არ აქვეყნებს, ამიტომ მხოლოდ ზომა შემოწმდა) ({cli})
+@msg	{name} updated to {version} (this release publishes no checksum, so only its size was checked) (its command-line tool wasn't installed: {error})	{name} განახლდა ვერსიამდე {version} (ეს გამოშვება საკონტროლო ჯამს არ აქვეყნებს, ამიტომ მხოლოდ ზომა შემოწმდა) (მისი ბრძანების ხაზის ხელსაწყო არ დაყენდა: {error})
+@msg	{name}'s download does not match the advertised version {version}.	{name}-ის ჩამოტვირთვა გამოცხადებულ {version} ვერსიას არ შეესაბამება.
+@msg	{name}'s download URL filename does not match selected asset {asset}.	{name}-ის ჩამოტვირთვის URL-ის ფაილის სახელი არჩეულ {asset} ფაილს არ შეესაბამება.
+	Resume CLI	Resume CLI
+	Resume CLI download	Resume CLI download
+	Retry CLI	Retry CLI
+	Retry CLI download	Retry CLI download
+	Discard CLI download	Discard CLI download
+	The command-line tool will also be removed.	The command-line tool will also be removed.
+	Wait for the current operation to finish before uninstalling.	Wait for the current operation to finish before uninstalling.
+@msg	Wait for the current operation to finish before managing the command-line tool.	Wait for the current operation to finish before managing the command-line tool.
+@msg	ArtCraft Launcher couldn't verify that it installed the folder at {path}. Move the folder aside, then retry.	ArtCraft Launcher couldn't verify that it installed the folder at {path}. Move the folder aside, then retry.
+@msg	Choose a folder outside the launcher's command-line tools folder.	Choose a folder outside the launcher's command-line tools folder.
+@msg	The command-line tools folder contains an app or downloads. Move them before trying again.	The command-line tools folder contains an app or downloads. Move them before trying again.

@@ -63,6 +63,7 @@
 	Show in Explorer	Zobrazit v Průzkumníku
 	Show in Files	Zobrazit v Souborech
 	Reinstall	Znovu nainstalovat
+	Add desktop shortcut	Přidat zástupce na plochu
 	Uninstall…	Odinstalovat…
 	Launch options…	Možnosti spuštění…
 	{name} launch options	Možnosti spuštění aplikace {name}
@@ -87,6 +88,7 @@
 	Only when I ask	Pouze na vyžádání
 	Automatically download and install updates	Automaticky stahovat a instalovat aktualizace
 	Ask for permission once when updating all apps	Při aktualizaci všech aplikací požádat o oprávnění pouze jednou
+	To use the tools in Terminal, add this line to your shell's start-up file:	Chcete-li nástroje používat v Terminálu, přidejte tento řádek do spouštěcího souboru svého shellu:
 	Notify me when an installed app has an update	Upozornit, když má nainstalovaná aplikace aktualizaci
 	Include pre-releases (betas and release candidates)	Zahrnout předběžná vydání (beta verze a kandidáty na vydání)
 	Installing on Linux	Instalace v Linuxu
@@ -96,6 +98,7 @@
 	Updates always use the format an app was installed with.	Aktualizace vždy použijí formát, ve kterém byla aplikace nainstalována.
 	Running in the background	Běh na pozadí
 	Keep running in the tray when the window is closed	Po zavření okna ponechat spuštěné v oznamovací oblasti
+	Hide ArtCraft Launcher from the Dock while in the background	Skrýt ArtCraft Launcher v Docku při běhu na pozadí
 	ArtCraft Launcher is still running	ArtCraft Launcher stále běží
 	It's in the tray: open it or quit it from the tray icon, or turn this off in the settings.	Je v oznamovací oblasti: otevřete ho nebo ukončete přes ikonu v ní, nebo to vypněte v nastavení.
 	Show the window on the current desktop	Zobrazit okno na aktuální ploše
@@ -124,6 +127,8 @@
 	Pin to top	Připnout nahoru
 	Unpin	Odepnout
 	Pinned	Připnuté
+	Pin {name} to top	Připnout {name} nahoru
+	Unpin {name}	Odepnout {name}
 	Reorder {name}	Změnit pořadí: {name}
 	Move up	Posunout nahoru
 	Move down	Posunout dolů
@@ -156,6 +161,10 @@
 	Retry update to {version}	Zkusit aktualizaci na {version} znovu
 	The download is still here. It's checked again, then installed.	Stažený soubor je stále k dispozici. Znovu se ověří a poté nainstaluje.
 	Waiting for another app…	Čekání na jinou aplikaci…
+	Waiting for another download…	Čekání na jiné stahování…
+	Simultaneous downloads	Souběžná stahování
+	No limit	Bez omezení
+	Downloads running together share your connection, so each one is slower.	Souběžná stahování sdílejí vaše připojení, takže každé je pomalejší.
 	Waiting for other installs…	Čekání na dokončení ostatních instalací…
 	Installer (.msi)	Instalační program (.msi)
 	Portable (.zip)	Přenosná verze (.zip)
@@ -164,6 +173,7 @@
 	RPM package (.rpm)	Balíček RPM (.rpm)
 	Arch package (.pkg.tar.zst)	Balíček Arch (.pkg.tar.zst)
 	Flatpak bundle	Balíček Flatpak
+	FreeBSD package (.pkg)	FreeBSD package (.pkg)
 	Tarball (.tar.gz)	Archiv tar (.tar.gz)
 artcraft	AI image and video creation	Tvorba obrázků a videí pomocí AI
 photocraft	Image editing	Úpravy obrázků
@@ -179,8 +189,10 @@ gridcraft	Spreadsheets and data	Tabulky a data
 craft-anything	Find out how any software works, then craft your own	Zjistěte, jak funguje jakýkoli software, a vytvořte si vlastní
 solidcraft	Parametric 3D CAD	Parametrické 3D CAD
 mailcraft	Mail, calendar and contacts	Pošta, kalendář a kontakty
+notecraft	Notes, notebooks and canvas pages	Poznámky, poznámkové bloky a plátna
 cadcraft	Computer-aided design and drafting	Počítačem podporované navrhování a kreslení
 soundcraft	Recording, editing and mixing audio	Nahrávání, úpravy a mixování zvuku
+loopcraft	Pattern-based music workstation	Hudební pracovní stanice pro tvorbu pomocí patternů
 figcraft	Interface design and prototyping	Návrh rozhraní a prototypování
 month	Jan	1.
 month	Feb	2.
@@ -195,8 +207,8 @@ month	Oct	10.
 month	Nov	11.
 month	Dec	12.
 	Not checked yet	Zatím nezkontrolováno
-	GitHub's hourly limit was reached; full details return in {min} min	Byl dosažen hodinový limit GitHubu; úplné informace budou znovu dostupné za {min} min
-	GitHub limit hit; back in {min} min	Dosažen limit GitHubu; obnovení za {min} min
+	Next GitHub check at {time}	Další kontrola GitHubu v {time}
+	Next check at {time}	Další kontrola v {time}
 	Installing for {platform}	Instalace pro {platform}
 	Downloads for {platform}	Stažení pro {platform}
 	No downloads for this system	Pro tento systém nejsou k dispozici žádné soubory ke stažení
@@ -272,6 +284,7 @@ filter	Installed	Nainstalováno
 	Close (Esc)	Zavřít (Esc)
 	Features	Funkce
 	Latest release	Nejnovější verze
+	What's Changed	Co se změnilo
 	Version	Verze
 	Platforms	Platformy
 	Releases	Vydání
@@ -283,6 +296,7 @@ filter	Installed	Nainstalováno
 	Pictures couldn't be loaded. Reopen this page to try again.	Obrázky se nepodařilo načíst. Po opětovném otevření stránky se načtení zkusí znovu.
 	{name} details	Podrobnosti: {name}
 @plural	{n} app|{n} apps	{n} aplikace|{n} aplikace|{n} aplikací
+@plural	{count} download|{count} downloads	{count} stažení|{count} stažení|{count} stažení
 @plural	{n} min ago|{n} min ago	před {n} min|před {n} min|před {n} min
 @plural	{n} h ago|{n} h ago	před {n} h|před {n} h|před {n} h
 @plural	{n} day ago|{n} days ago	před {n} dnem|před {n} dny|před {n} dny
@@ -363,6 +377,9 @@ filter	Installed	Nainstalováno
 @msg	custom install folders aren't supported on this system	vlastní instalační složky nejsou v tomto systému podporovány
 @msg	{path} already exists and wasn't installed by ArtCraft Launcher	{path} již existuje a nebylo nainstalováno aplikací ArtCraft Launcher
 @msg	couldn't move {path} to Trash ({reason}). Remove it in Finder instead.	{path} nelze přesunout do koše ({reason}). Odstraňte položku ve Finderu.
+@msg	Desktop shortcut created for {name}	Zástupce na ploše pro {name} byl vytvořen
+@msg	Couldn't create the desktop shortcut: {e}	Nepodařilo se vytvořit zástupce na ploše: {e}
+@msg	A desktop shortcut named {name} already exists	Zástupce na ploše s názvem {name} již existuje
 	Apps are placed inside this folder.	Aplikace se umístí do této složky.
 	Replace what's there?	Nahradit, co tam je?
 	{path} already exists. Installing {name} will overwrite it.	{path} už existuje. Instalace aplikace {name} ho přepíše.
@@ -417,3 +434,595 @@ anicraft	Classic tweens with eight easing presets and custom ease curves, plus s
 	Unlock version?	Odemknout verzi?
 	{app} is pinned to {version}. Follow the latest release instead?	Aplikace {app} je uzamčena na verzi {version}. Přejít na nejnovější vydání?
 	Unlock	Odemknout
+
+	AI agents	AI agenti
+	While this is on, AI apps that use MCP, such as Claude, Cursor or LM Studio, can work with every installed Craft app through one entry. While it is off, no agent can reach them, and the entries added here are removed.	Když je tato volba zapnutá, mohou aplikace AI, které používají MCP, například Claude, Cursor nebo LM Studio, pracovat přes jednu položku s každou nainstalovanou aplikací Craft. Když je vypnutá, žádný agent se k nim nedostane a položky přidané zde se odeberou.
+	Quick install	Rychlá instalace
+	Adds the Craft apps to that client. Restart the client afterwards.	Přidá aplikace Craft do tohoto klienta. Potom klienta restartujte.
+	Other clients	Další klienti
+	Copy the configuration and paste it into the client's MCP settings.	Zkopírujte konfiguraci a vložte ji do nastavení MCP klienta.
+	Copy JSON	Kopírovat JSON
+	Copy for VS Code	Kopírovat pro VS Code
+	Copy for Codex (TOML)	Kopírovat pro Codex (TOML)
+	Configuration copied.	Konfigurace zkopírována.
+	{client} loads its MCP servers only when it starts, so the Craft apps appear after a restart. Restarting closes {client}, including a reply it is still writing.	{client} načítá své servery MCP jen při spuštění, takže aplikace Craft se objeví až po restartu. Restart zavře {client} včetně odpovědi, kterou právě píše.
+	Restart {client}	Restartovat {client}
+	Restarting {client}…	Restartuje se {client}…
+	The Craft gateway (craft-ai-mcp) is not installed beside the launcher.	Brána Craft (craft-ai-mcp) není nainstalována vedle spouštěče.
+	Let AI agents use Craft apps	Povolit AI agentům používat aplikace Craft
+	Apps agents can reach: {count}	Aplikace dostupné agentům: {count}
+	Added	Přidáno
+	Remove	Odebrat
+	Add	Přidat
+# The page toggle (Apps, Fonts), the Fonts page and its download switch in Settings.
+	Fonts	Písma
+	Allow font downloads	Povolit stahování písem
+	Couldn't change the font download setting: {e}	Nastavení stahování písem nelze změnit: {e}
+	Fonts download from their sources only when you install one. Font previews have their own setting below. Every Craft app shares this setting.	Písma se stahují ze svých zdrojů jen při instalaci. Náhledy písem mají níže vlastní nastavení. Toto nastavení sdílejí všechny aplikace Craft.
+	Sources	Zdroje
+	Apps	Aplikace
+	Fonts for every Craft app	Písma pro všechny aplikace Craft
+# The font preview settings in Settings' Fonts box.
+	Show font previews	Zobrazovat náhledy písem
+	Font preview server	Server náhledů písem
+	Couldn't use this server: {e}	Tento server nelze použít: {e}
+	Couldn't change the font previews setting: {e}	Nastavení náhledů písem nelze změnit: {e}
+	Set by {name} in the environment.	Nastaveno proměnnou {name} v prostředí.
+	Fonts you haven't installed show their previews from this server, and installs try it first. Empty uses the default server.	Nenainstalovaná písma zobrazují náhledy z tohoto serveru a instalace jej zkoušejí jako první. Prázdné pole použije výchozí server.
+
+# New pre-release UI: explicit English fallback; translations are supplied through craft-i18n.
+	Enable developer builds	Enable developer builds
+	Enable developer builds?	Enable developer builds?
+	Install developer build	Install developer build
+	New builds as the apps evolve. Stable copies stay separate.	New builds as the apps evolve. Stable copies stay separate.
+	No developer build is available yet.	No developer build is available yet.
+	Only this developer build will be removed. Stable copies and user data are kept.	Only this developer build will be removed. Stable copies and user data are kept.
+	Only verified, isolated builds are installable. Turning this off never deletes installed copies or their data.	Only verified, isolated builds are installable. Turning this off never deletes installed copies or their data.
+	Open stable	Open stable
+	Developer Builds	Developer Builds
+	Developer Build	Developer Build
+	Developer builds are off. Installed copies and their data are kept.	Developer builds are off. Installed copies and their data are kept.
+	Developer build installation is unavailable on this platform.	Developer build installation is unavailable on this platform.
+	Show installed copy	Show installed copy
+	Stable	Stable
+	These are developer builds. They will have issues and may lose work.	These are developer builds. They will have issues and may lose work.
+	They install separately with separate settings. Keep backups: files saved by a newer build may not open in stable versions.	They install separately with separate settings. Keep backups: files saved by a newer build may not open in stable versions.
+	Try nightly builds	Try nightly builds
+	Turn off developer builds	Turn off developer builds
+	Uninstall developer build	Uninstall developer build
+	Uninstall developer build?	Uninstall developer build?
+	Uninstall developer build…	Uninstall developer build…
+
+# Nightly UI clarification (English fallback; translations are maintained in craft-i18n)
+	Developer builds are off.	Developer builds are off.
+	Installed copies and their data are kept. To discover new builds, enable developer builds in Settings.	Installed copies and their data are kept. To discover new builds, enable developer builds in Settings.
+	Installed developer build	Installed developer build
+	Nightly builds use a separate install and settings. Stable updates stay unchanged.	Nightly builds use a separate install and settings. Stable updates stay unchanged.
+
+# Availability-only Developer Builds destination. English fallback, except the channel paragraph:
+# its translation predates the rename to Developer Builds and is kept until storytold/craft-i18n updates it.
+	Could not check for developer builds.	Could not check for developer builds.
+	No developer builds are available yet.	No developer builds are available yet.
+	The developer channel is updated automatically every night with the latest code. It may have bugs, performance and stability issues, and unfinished work. Please use the stable channel for important work.	Kanál předběžných verzí se každou noc automaticky aktualizuje nejnovějším kódem. Může obsahovat chyby, problémy s výkonem a stabilitou i nedokončené funkce. Pro důležitou práci prosím používejte stabilní kanál.
+	The developer channel is updated automatically every night with the latest code. {warning} Please use the stable channel for important work.	The developer channel is updated automatically every night with the latest code. {warning} Please use the stable channel for important work.
+	It may have bugs, performance and stability issues, and unfinished work.	It may have bugs, performance and stability issues, and unfinished work.
+
+# Approved consent Copy A: translated paragraphs. The translations predate the rename to Developer Builds
+# and are kept unchanged until storytold/craft-i18n updates their wording.
+	Developer builds let you try new work early, but they will have bugs and may lose unsaved work.	Předběžné verze vám umožní vyzkoušet novinky dříve, ale budou obsahovat chyby a může v nich dojít ke ztrátě neuložené práce.
+	They install alongside your stable apps with their own settings and data, leaving your stable setup untouched. Always back up important files before opening them in a developer build, as newer saves may not open in stable versions.	Instalují se vedle vašich stabilních aplikací s vlastním nastavením a daty, takže vaše stabilní prostředí zůstane beze změn. Než důležité soubory otevřete v předběžné verzi, vždy si je zálohujte. Soubory uložené v novějších verzích totiž nemusí jít otevřít ve stabilních verzích.
+	You can turn this off at any time without deleting your installed developer builds or their data.	Tuto možnost můžete kdykoli vypnout, aniž by se smazaly nainstalované předběžné verze aplikací nebo jejich data.
+
+# Nightly build calendar date (date-only, never publication time or a local timestamp).
+	{month}/{day}/{year}	{day}. {month}. {year}
+
+# Distinct nightly discovery; ordinary beta/RC filtering remains unchanged.
+	Nightly builds	Noční sestavení
+	Discover nightly builds (Developer Builds page)	Vyhledávat noční sestavení (stránka Developer Builds)
+	Separate installs, settings and data. Turning this off keeps installed copies and their data.	Oddělené instalace, nastavení a data. Vypnutím se zachovají nainstalované kopie i jejich data.
+	Developer builds aren't available on this platform yet.	Developer builds aren't available on this platform yet.
+	Betas and release candidates can replace your stable installation.	Beta verze a kandidáti na vydání mohou nahradit vaši stabilní instalaci.
+
+# Nightly status (English fallback; localization is maintained upstream).
+	Previous verified result is stale. Check again before installing.	Previous verified result is stale. Check again before installing.
+	Last verified: {ago}	Last verified: {ago}
+	Last attempt: {ago}	Last attempt: {ago}
+	Retry available in {minutes} min	Retry available in {minutes} min
+	Announcements	Oznámení
+	No announcements	Žádná oznámení
+@plural	Announcements, {n} unread|Announcements, {n} unread	Oznámení, {n} nepřečtené|Oznámení, {n} nepřečtená|Oznámení, {n} nepřečtených
+# Going back from a copy whose version has no release of its own (English fallback; translations are maintained in craft-i18n).
+	Go back to {version}?	Go back to {version}?
+	{app} {installed} isn't published, so if going back to {chosen} fails, the launcher reinstalls {fallback} instead. That's most likely the version you have.	{app} {installed} isn't published, so if going back to {chosen} fails, the launcher reinstalls {fallback} instead. That's most likely the version you have.
+	Go back	Go back
+	{app} {installed} isn't published any more, so if going back to {chosen} fails, the launcher can't put it back and {app} won't be installed. You can then install it again from the launcher.	{app} {installed} isn't published any more, so if going back to {chosen} fails, the launcher can't put it back and {app} won't be installed. You can then install it again from the launcher.
+	Going back to an older version of {app} isn't available for this kind of install yet.	Going back to an older version of {app} isn't available for this kind of install yet.
+@msg	Verification of this Developer Build is waiting for the server’s retry deadline. Refreshing the catalog does not bypass that wait.	Verification of this Developer Build is waiting for the server’s retry deadline. Refreshing the catalog does not bypass that wait.
+
+# Developer Builds card and operation feedback
+	Available · {date}	Available · {date}
+	Available: {version}	Available: {version}
+	Build details	Build details
+	Build info is outdated.	Build info is outdated.
+	Check for updates.	Check for updates.
+	Couldn’t check {app} for updates: {reason}	Couldn’t check {app} for updates: {reason}
+	Couldn’t finish installing the {app} developer build: {reason}	Couldn’t finish installing the {app} developer build: {reason}
+	Couldn’t finish uninstalling the {app} developer build: {reason}	Couldn’t finish uninstalling the {app} developer build: {reason}
+	Couldn’t open the {app} developer build: {reason}	Couldn’t open the {app} developer build: {reason}
+	Couldn’t show the {app} developer build: {reason}	Couldn’t show the {app} developer build: {reason}
+	Couldn’t verify the latest build.	Couldn’t verify the latest build.
+	Installed · {date}	Installed · {date}
+	Installed: {version}	Installed: {version}
+	Last seen	Last seen
+	Last seen · {date}	Last seen · {date}
+	Last seen: {version}	Last seen: {version}
+	No verified build information.	No verified build information.
+	Not checked yet.	Not checked yet.
+	This build can’t be installed.	This build can’t be installed.
+	Update available · {date}	Update available · {date}
+	Wait for the next check.	Wait for the next check.
+	{app} developer build: {reason}	{app} developer build: {reason}
+	Check for updates to install.	Check for updates to install.
+	Show in folder	Show in folder
+	Check details	Check details
+	Couldn’t check for developer builds.	Couldn’t check for developer builds.
+	Developer builds need attention.	Developer builds need attention.
+	No developer builds available · checked {ago}	No developer builds available · checked {ago}
+	Some apps couldn’t be checked.	Some apps couldn’t be checked.
+	Some apps still need to be checked.	Some apps still need to be checked.
+	Try checking again.	Try checking again.
+	Nightly only	Pouze noční sestavení
+	Available in Developer Builds	Dostupné v Developer Builds
+stencilcraft	Vinyl, stencil and laser cut studio	Studio pro vinyl, šablony a laserové řezání
+	Icon size	Velikost ikon
+	Small	Malá
+	Medium	Střední
+	Large	Velká
+	All apps	Všechny aplikace
+	Extensions	Rozšíření
+	Filter extensions	Filtrovat rozšíření
+	No matching extensions	Žádná odpovídající rozšíření
+	Retry	Zkusit znovu
+	Connection lost	Spojení bylo přerušeno
+	Installed for the Craft apps only: the copy into the system font folder was refused	Nainstalováno pouze pro aplikace Craft: kopírování do systémové složky písem bylo odmítnuto
+	The font is no longer installed, so it was not shared	Písmo již není nainstalováno, proto nebylo sdíleno
+	Previous	Předchozí
+	Next	Další
+	General	Obecné
+	Storage	Úložiště
+	Overview	Přehled
+	Gallery	Gallery
+	Manage	Správa
+	Discover	Objevovat
+	View	Zobrazení
+	All fonts	Všechna písma
+	Favourites	Oblíbené
+	Filters	Filtry
+	Search fonts	Hledat písma
+	Preview	Náhled
+	Make every pixel yours	Tvořte každý pixel po svém
+	Variable fonts	Variabilní písma
+	No fonts found	Žádná písma nenalezena
+	Description	Popis
+	Publisher	Vydavatel
+	Actions	Akce
+	Search apps, fonts, extensions	Hledat aplikace, písma a rozšíření
+	Loading…	Načítání…
+	Results: {count}	Výsledky: {count}
+	About this app	O této aplikaci
+	Installation	Instalace
+	Top rated	Nejlépe hodnocené
+	Browse by Craft app	Procházet podle aplikace Craft
+	New on craft.ing	Novinky na craft.ing
+	Theme	Motiv
+	Density	Hustota
+	Compact	Kompaktní
+	Comfortable	Pohodlná
+	Text size	Velikost textu
+	Unread	Nepřečtené
+	Mark all read	Označit vše jako přečtené
+	View announcement	Zobrazit oznámení
+	Add a community app	Přidat komunitní aplikaci
+	Browse community projects on craft.ing.	Procházejte komunitní projekty na craft.ing.
+	Open Extensions	Otevřít rozšíření
+	Custom app icons	Vlastní ikony aplikací
+	Change icon	Změnit ikonu
+	Set icon	Nastavit ikonu
+	Reset icon	Obnovit ikonu
+	{count} downloads · {size}	Počet stažení: {count} · {size}
+	All categories	Všechny kategorie
+	Close matches for “{query}”	Podobné výsledky pro „{query}“
+	Works with	Works with
+	Mode	Mode
+	Themes and presets	Themes and presets
+	Show less	Show less
+	View all	View all
+	Update all	Aktualizovat vše
+	Sort available: {order}	Sort available: {order}
+	No stable release	No stable release
+	Featured	Featured
+	Follow the system or choose a mode.	Follow the system or choose a mode.
+	Launcher color palette.	Launcher color palette.
+	Logo	Logo
+	The ArtCraft logo in the header.	The ArtCraft logo in the header.
+	Wordmark	Wordmark
+	Wordmark, accent A	Wordmark, accent A
+	Accent wordmark	Accent wordmark
+	A mark	A mark
+	Accent A mark	Accent A mark
+	A mark on accent	A mark on accent
+	Comfortable gives controls more room.	Comfortable gives controls more room.
+	Scales interface text.	Scales interface text.
+	Sets the app icon size on catalog cards.	Sets the app icon size on catalog cards.
+	{count} styles	{count} styles
+	View details	View details
+	Catalog source	Catalog source
+	App access	App access
+	Reset filters	Reset filters
+	Script	Script
+	Any script	Any script
+	Any language	Any language
+	Source	Source
+	All sources	All sources
+	Catalog order	Catalog order
+	Styles	Styles
+	Category	Category
+	All types	All types
+	{count} extensions	{count} extensions
+	By {name}	Od {name}
+	Current Version	Nainstalovaná verze
+	Available Version	Available Version
+	Search apps, fonts	Search apps, fonts
+	AI connections	AI connections
+	AI provider connections are not configurable in this build yet.	AI provider connections are not configurable in this build yet.
+	Release	Release
+	App size	App size
+	Beta	Beta
+	Support	Support
+	Source code	Source code
+	App website	App website
+	Release history	Release history
+	What's new in {version}	What's new in {version}
+	Released {date} · {channel}	Released {date} · {channel}
+	Installing {version} keeps it pinned.	Installing {version} keeps it pinned.
+	Files saved by a newer version may not open in an older one.	Files saved by a newer version may not open in an older one.
+	Pause	Pause
+	Downloading {name} {version}	Downloading {name} {version}
+	Nightly settings	Nastavení nočních sestavení
+	Build {id}	Sestavení {id}
+	Custom	Custom
+	Lock card order	Lock card order
+	Unlock card order	Unlock card order
+	Back to top	Back to top
+	Installed with	Installed with
+	Pinned to {version}	Pinned to {version}
+	Location	Location
+	Copy path	Copy path
+	Launch options	Launch options
+	Keep running in the tray	Keep running in the tray
+	When you close the window. Open or quit it from the tray icon.	When you close the window. Open or quit it from the tray icon.
+	Open on the current desktop	Open on the current desktop
+	Shows the window on the desktop you are using.	Shows the window on the desktop you are using.
+	Opens ArtCraft Launcher when you sign in.	Opens ArtCraft Launcher when you sign in.
+	Start with Windows	Start with Windows
+	Start at login	Start at login
+	Only show apps made by the Craft team.	Only show apps made by the Craft team.
+	Open Discord	Open Discord
+	The launcher follows your system language unless you pick one.	The launcher follows your system language unless you pick one.
+	Automatic	Automatic
+	Runtime & folders	Runtime & folders
+	Tray status	Tray status
+	Active	Active
+	On	On
+	Off	Off
+	Install scope	Install scope
+	Per user	Per user
+	All users	All users
+	Program folder	Program folder
+	Config & logs	Config & logs
+	Open config	Open config
+	Open logs	Open logs
+	Couldn't open the folder: {e}	Couldn't open the folder: {e}
+	How often the launcher looks for new versions.	How often the launcher looks for new versions.
+	Install updates automatically	Install updates automatically
+	Downloads and installs app updates in the background.	Downloads and installs app updates in the background.
+	Notify me when an update is ready	Notify me when an update is ready
+	Shows a notification when an installed app has an update.	Shows a notification when an installed app has an update.
+	Ask for permission once	Ask for permission once
+	One prompt covers every app when you update them all.	One prompt covers every app when you update them all.
+	Release channel	Release channel
+	Beta gets features early and can replace your stable installation. Each app can override this.	Beta gets features early and can replace your stable installation. Each app can override this.
+	Default channel	Default channel
+	Check now	Check now
+	Stay on the newest version, or keep one you choose.	Stay on the newest version, or keep one you choose.
+	Version {version} is available	Version {version} is available
+	Up to date · checked {ago}	Up to date · checked {ago}
+	Full release notes	Full release notes
+	Scales text only. Controls and icons stay the same size.	Scales text only. Controls and icons stay the same size.
+	Sets app icon size on cards in Apps and Nightly.	Sets app icon size on cards in Apps and Nightly.
+	ArtCraft apps only · Community apps keep their own icons	ArtCraft apps only · Community apps keep their own icons
+	Custom icon	Custom icon
+	Default icon	Default icon
+	Change	Change
+	Reset	Reset
+	Live preview	Live preview
+	Mode, Density, Text size and Icon size change this preview as you choose them. Text size scales text only; Icon size scales app icons.	Mode, Density, Text size and Icon size change this preview as you choose them. Text size scales text only; Icon size scales app icons.
+	Update app shortcuts	Update app shortcuts
+	Also update desktop and Start menu shortcut icons when you set a custom app icon	Also update desktop and Start menu shortcut icons when you set a custom app icon
+	Also update the app's menu icon when you set a custom app icon	Also update the app's menu icon when you set a custom app icon
+	Shortcut updated	Shortcut updated
+	Shortcut is shared by all users	Shortcut is shared by all users
+	No shortcut to update	No shortcut to update
+	Shortcut not updated	Shortcut not updated
+	Measuring…	Measuring…
+	{size} of paused and unfinished downloads. They are removed after 30 days.	{size} of paused and unfinished downloads. They are removed after 30 days.
+	Downloads cache	Downloads cache
+	Clear cache	Clear cache
+	Finish or cancel downloads before clearing the cache	Finish or cancel downloads before clearing the cache
+	Couldn't clear the cache: {e}	Couldn't clear the cache: {e}
+	Storage locations	Storage locations
+	Installed apps	Installed apps
+	Installer cache	Installer cache
+	Downloads cache cleared	Downloads cache cleared
+	Space used by apps	Space used by apps
+	{size} in total	{size} in total
+	{count} installed	{count} installed
+	Disk & folders	Disk & folders
+	Disk	Disk
+	Drive {name}	Drive {name}
+	{size} free	{size} free
+	{used} used of {total}	{used} used of {total}
+	Open apps	Open apps
+	Open cache	Open cache
+	Couldn't move the downloads: {e}	Couldn't move the downloads: {e}
+	Moving downloads…	Moving downloads…
+	Change moves the downloads there, into a folder of the launcher's own.	Change moves the downloads there, into a folder of the launcher's own.
+	Moving…	Moving…
+	Installed for all users. Moving it needs the launcher's signed helper, which is not available yet.	Installed for all users. Moving it needs the launcher's signed helper, which is not available yet.
+	The system's installer keeps this copy, so the launcher can't move it.	The system's installer keeps this copy, so the launcher can't move it.
+	Wait until this app's current job has finished.	Wait until this app's current job has finished.
+	Move {name}	Move {name}
+	Move	Move
+	Open {name}	Open {name}
+	Agent apps	Agent apps
+	MCP config preview	MCP config preview
+	Snippet copied by Copy JSON	Snippet copied by Copy JSON
+	No supported AI app was found on this computer.	No supported AI app was found on this computer.
+	The configuration shows here while the Craft gateway is installed.	The configuration shows here while the Craft gateway is installed.
+	Fonts download from their sources only when you install one. Every Craft app shares this setting.	Fonts download from their sources only when you install one. Every Craft app shares this setting.
+	Fonts you haven't installed show a preview from the font server.	Fonts you haven't installed show a preview from the font server.
+	Off: installing also copies fonts to your system's fonts folder, for all apps. Fonts already installed keep their own setting.	Off: installing also copies fonts to your system's fonts folder, for all apps. Fonts already installed keep their own setting.
+	Keep fonts in Craft apps only	Keep fonts in Craft apps only
+	Couldn't change where new fonts go: {e}	Couldn't change where new fonts go: {e}
+	Empty uses the default server. Installs try it first.	Empty uses the default server. Installs try it first.
+	Default	Default
+	Shared fonts	Shared fonts
+	This computer has no shared font folder.	This computer has no shared font folder.
+	Shared folder	Shared folder
+	Every Craft app reads its fonts from this folder.	Every Craft app reads its fonts from this folder.
+	Open fonts folder	Open fonts folder
+	Font sources	Font sources
+	Built-in index	Built-in index
+	Remove {source}	Remove {source}
+	Not curated	Not curated
+	Changed since added	Changed since added
+	The index at this address isn't the one first downloaded from it. Check the source before installing from it.	The index at this address isn't the one first downloaded from it. Check the source before installing from it.
+	Add a source	Add a source
+	Index address	Index address
+	A source you add isn't reviewed: add only indexes you trust. Every font is still checked against its index before it is used.	A source you add isn't reviewed: add only indexes you trust. Every font is still checked against its index before it is used.
+	Downloading the sources…	Downloading the sources…
+	Update sources	Update sources
+	Allow downloads to update	Allow downloads to update
+	Added. It downloads once downloads are allowed.	Added. It downloads once downloads are allowed.
+	The source couldn't be added: {error}	The source couldn't be added: {error}
+	The source couldn't be removed: {error}	The source couldn't be removed: {error}
+	{families} across {sources}	{families} across {sources}
+	Update extensions automatically	Update extensions automatically
+	Coming later. The launcher does not install or update extensions yet.	Coming later. The launcher does not install or update extensions yet.
+	Extra plugin folder	Extra plugin folder
+	Coming later. The launcher does not load plugins from a folder yet.	Coming later. The launcher does not load plugins from a folder yet.
+	Safety	Safety
+	Extensions from other makers	Extensions from other makers
+	Coming later, once review and signing are in place.	Coming later, once review and signing are in place.
+	The launcher lists extensions from craft.ing. It does not install or track them yet.	The launcher lists extensions from craft.ing. It does not install or track them yet.
+	Network	Network
+	Proxy	Proxy
+	System	System
+	Uses the proxy environment variables, then the system proxy. Automatic configuration is not supported.	Uses the proxy environment variables, then the system proxy. Automatic configuration is not supported.
+	Reset the launcher	Reset the launcher
+	Reset…	Reset…
+	This cannot be undone.	This cannot be undone.
+	Puts every setting back to its default and clears the download cache. Installed apps and your files stay.	Puts every setting back to its default and clears the download cache. Installed apps and your files stay.
+	Settings were reset.	Settings were reset.
+	Settings were reset. The download cache was not cleared: {e}	Settings were reset. The download cache was not cleared: {e}
+	Diagnostics	Diagnostics
+	Platform	Platform
+	Unknown	Unknown
+	Before you reset, copy the settings file from the config folder.	Before you reset, copy the settings file from the config folder.
+	Copy diagnostics	Copy diagnostics
+	Diagnostics copied.	Diagnostics copied.
+	Coming later. The launcher shows the connections saved for the Craft apps. It cannot add, change or test one yet.	Coming later. The launcher shows the connections saved for the Craft apps. It cannot add, change or test one yet.
+	On this computer	On this computer
+	Online	Online
+	Key saved	Key saved
+	Manage {name}	Manage {name}
+	No AI connection is saved yet.	No AI connection is saved yet.
+	Add connection	Add connection
+	Which app uses which	Which app uses which
+	No app has chosen a connection of its own.	No app has chosen a connection of its own.
+	Apps without a choice of their own use the default connection.	Apps without a choice of their own use the default connection.
+	Credentials & routing	Credentials & routing
+	Saved keys	Saved keys
+	Local connections	Local connections
+	Feature flag	Feature flag
+	Flag key	Flag key
+	Hidden (off)	Hidden (off)
+	This page shows only while the flag is on.	This page shows only while the flag is on.
+	Test all connections	Test all connections
+	All {count} installed apps. An app you install later is included.	All {count} installed apps. An app you install later is included.
+	{count} of {total} installed apps. New apps stay off until you turn them on.	{count} of {total} installed apps. New apps stay off until you turn them on.
+	Apps agents can use	Apps agents can use
+	Change app access	Change app access
+	Changing this comes later.	Changing this comes later.
+	Choose which Craft apps AI agents can use.	Choose which Craft apps AI agents can use.
+	All installed apps	All installed apps
+	Includes apps you install later.	Includes apps you install later.
+	Only apps I choose	Only apps I choose
+	New apps stay off until you turn them on.	New apps stay off until you turn them on.
+	Search installed apps	Search installed apps
+	No installed Craft app works with agents yet.	No installed Craft app works with agents yet.
+	No app matches the search.	No app matches the search.
+	{count} of {total} apps	{count} of {total} apps
+	MCP connections	MCP connections
+	Allow MCP connections to Craft apps	Allow MCP connections to Craft apps
+	MCP clients	MCP clients
+	Apps MCP clients can use	Apps MCP clients can use
+	Choose which Craft apps MCP clients can use.	Choose which Craft apps MCP clients can use.
+	No installed Craft app works with MCP yet.	No installed Craft app works with MCP yet.
+	While this is on, AI apps that use MCP, such as Claude, Cursor or LM Studio, can work with every installed Craft app through one entry. While it is off, no MCP client can reach them, and the entries added here are removed.	While this is on, AI apps that use MCP, such as Claude, Cursor or LM Studio, can work with every installed Craft app through one entry. While it is off, no MCP client can reach them, and the entries added here are removed.
+	Nightly builds are on	Nightly builds are on
+	Nightly builds are off	Nightly builds are off
+	Experimental apps with separate installations, settings and data.	Experimental apps with separate installations, settings and data.
+	Turning this off keeps installed Nightly copies and their data.	Turning this off keeps installed Nightly copies and their data.
+	Turn off Nightly builds	Turn off Nightly builds
+	Enable Nightly builds…	Enable Nightly builds…
+	Nightly apps don't take MCP connections yet.	Nightly apps don't take MCP connections yet.
+	Enable Nightly builds first. Stays off by default even when Nightly builds are enabled.	Enable Nightly builds first. Stays off by default even when Nightly builds are enabled.
+	Allow MCP connections for Nightly apps	Allow MCP connections for Nightly apps
+	Uses the Windows setting unless you set one.	Uses the Windows setting unless you set one.
+	Clears settings and caches. Installed apps and your files stay.	Clears settings and caches. Installed apps and your files stay.
+	Diagnostics & backup	Diagnostics & backup
+	UI engine	UI engine
+	Config file	Config file
+	Before resetting	Before resetting
+	Export a copy of app.ron or grab diagnostics before resetting launcher state.	Export a copy of app.ron or grab diagnostics before resetting launcher state.
+	Export settings…	Export settings…
+	Settings exported.	Settings exported.
+	Couldn't export the settings: {e}	Couldn't export the settings: {e}
+	Enable Nightly builds?	Enable Nightly builds?
+	Experimental builds may crash or lose unsaved work.	Experimental builds may crash or lose unsaved work.
+	Each Nightly installs alongside its Stable app, with separate settings and data.	Each Nightly installs alongside its Stable app, with separate settings and data.
+	Back up important files. Files saved in Nightly may not open in Stable.	Back up important files. Files saved in Nightly may not open in Stable.
+	Enabling discovery does not install any apps.	Enabling discovery does not install any apps.
+	Enable Nightly builds	Enable Nightly builds
+	API & Local Models	API & Local Models
+	A change applies the next time an AI app connects. One that is running keeps the apps it started with.	A change applies the next time an AI app connects. One that is running keeps the apps it started with.
+	Windows removes this app, then installs it again in the folder you pick. That needs a connection.	Windows removes this app, then installs it again in the folder you pick. That needs a connection.
+	Works with app	Works with app
+	Publisher (craft.ing)	Publisher (craft.ing)
+	Official	Official
+	{count} matching on craft.ing	{count} matching on craft.ing
+	List	List
+	Font	Font
+	Styles & source	Styles & source
+	Clear all	Clear all
+	{matched} of {total} fonts	{matched} of {total} fonts
+	Shared AI models	Shared AI models
+	Model files the Craft apps share. Change the folder in an app's AI settings.	Model files the Craft apps share. Change the folder in an app's AI settings.
+	Open models	Open models
+	Browse by type	Browse by type
+	Type	Type
+	Not rated yet	Not rated yet
+	Rating	Rating
+	Sort by	Sort by
+	Listed	Listed
+	Tags	Tags
+	Links	Links
+	License	License
+	Wiki	Wiki
+	Partner	Partner
+	Games	Games
+	Plugins	Plugins
+	Mods	Mods
+	Themes	Themes
+	Show	Show
+	Hide	Hide
+
+	Install command-line tool and keep it up to date	Instalovat nástroj příkazového řádku a udržovat ho aktuální
+	Install or repair command-line tool	Instalovat nebo opravit nástroj příkazového řádku
+	Install command-line tools alongside apps by default	Ve výchozím nastavení instalovat nástroje příkazového řádku spolu s aplikacemi
+	Available tools are installed on the next app install or update. Change individual apps in their menus.	Dostupné nástroje se nainstalují při příští instalaci nebo aktualizaci aplikace. Nastavení jednotlivých aplikací změňte v jejich nabídkách.
+	Uninstall command-line tool…	Odinstalovat nástroj příkazového řádku…
+	Uninstall command-line tool?	Odinstalovat nástroj příkazového řádku?
+	Only the command-line tool will be removed. Your documents and settings stay.	Odstraní se pouze nástroj příkazového řádku. Vaše dokumenty a nastavení zůstanou zachovány.
+
+# CLI install, update, removal and recovery messages. Names, versions and paths stay literal; nested known errors may be translated.
+@msg	{name} command-line tool {version} was installed	{name}: nástroj příkazového řádku {version} byl nainstalován
+@msg	{name} command-line tool was removed	{name}: nástroj příkazového řádku byl odstraněn
+@msg	{name} command-line tool couldn't be removed ({error}); its record was kept for retry.	{name}: nástroj příkazového řádku se nepodařilo odstranit ({error}); jeho záznam byl ponechán pro další pokus.
+@msg	{name} was removed, but its command-line tool couldn't be removed ({error}); its record was kept for retry.	{name} byl odstraněn, ale jeho nástroj příkazového řádku se nepodařilo odstranit ({error}); jeho záznam byl ponechán pro další pokus.
+@msg	{removed}, but its removal record couldn't be saved ({error}); its record was kept for retry.	{removed}, ale záznam o odstranění se nepodařilo uložit ({error}); záznam byl ponechán pro další pokus.
+@msg	Enable this app's command-line tool on macOS before installing it.	Před instalací povolte nástroj příkazového řádku této aplikace v macOS.
+@msg	Check for updates before installing the command-line tool.	Před instalací nástroje příkazového řádku zkontrolujte aktualizace.
+@msg	Check for updates after changing the selected version before installing the command-line tool.	Po změně vybrané verze nejprve zkontrolujte aktualizace a teprve potom instalujte nástroj příkazového řádku.
+@msg	Install the selected app version before installing its matching command-line tool.	Před instalací odpovídajícího nástroje příkazového řádku nainstalujte vybranou verzi aplikace.
+@msg	command-line tools aren't installed in portable mode	v přenosném režimu se nástroje příkazového řádku neinstalují
+@msg	this release has no command-line tool; the installed tool stays at {version}	tato verze neobsahuje nástroj příkazového řádku; nainstalovaný nástroj zůstává ve verzi {version}
+@msg	this release has no command-line tool for this platform	tato verze neobsahuje nástroj příkazového řádku pro tuto platformu
+@msg	command-line tool installation is only available on macOS	instalace nástroje příkazového řádku je dostupná pouze v macOS
+@msg	ArtCraft Launcher has no macOS signing team recorded for this app, so its command-line tool wasn't installed	ArtCraft Launcher nemá pro tuto aplikaci zaznamenaný podpisový tým macOS, a proto její nástroj příkazového řádku nebyl nainstalován
+@msg	no macOS signing team is configured for this app	pro tuto aplikaci není nastaven podpisový tým macOS
+@msg	no valid macOS signing team is configured, so the command-line tool wasn't installed	není nastaven platný podpisový tým macOS, a proto nástroj příkazového řádku nebyl nainstalován
+@msg	{name}'s command-line tool download does not match the advertised version {version}.	Stažený nástroj příkazového řádku aplikace {name} neodpovídá oznámené verzi {version}.
+@msg	{path} already exists and wasn't made by ArtCraft Launcher, so the command-line tool wasn't installed	{path} již existuje a nebylo vytvořeno aplikací ArtCraft Launcher, a proto nástroj příkazového řádku nebyl nainstalován
+@msg	{path} is a link, so the command-line tool wasn't installed	{path} je odkaz, a proto nástroj příkazového řádku nebyl nainstalován
+@msg	{path} isn't a folder, so the command-line tool wasn't installed	{path} není složka, a proto nástroj příkazového řádku nebyl nainstalován
+@msg	the download doesn't contain {name}	stažený soubor neobsahuje {name}
+@msg	couldn't read the command-line tool's unusual path	nepodařilo se přečíst neobvyklou cestu nástroje příkazového řádku
+@msg	couldn't read the command-line tool's version ({error})	nepodařilo se zjistit verzi nástroje příkazového řádku ({error})
+@msg	the command-line tool didn't report a recognizable version	nástroj příkazového řádku neoznámil rozpoznatelnou verzi
+@msg	the requested command-line tool version isn't valid	požadovaná verze nástroje příkazového řádku není platná
+@msg	the command-line tool reports version {actual}, but this release requires {expected}	nástroj příkazového řádku hlásí verzi {actual}, ale tato verze aplikace vyžaduje {expected}
+@msg	couldn't move the old command-line tool aside ({error})	nepodařilo se odsunout původní nástroj příkazového řádku ({error})
+@msg	couldn't put the command-line tool in place ({error})	nepodařilo se umístit nástroj příkazového řádku ({error})
+@msg	couldn't save the command-line tool's record ({error})	nepodařilo se uložit záznam nástroje příkazového řádku ({error})
+@msg	couldn't remove the new tool ({error})	nepodařilo se odstranit nový nástroj ({error})
+@msg	couldn't restore the old tool ({error})	nepodařilo se obnovit původní nástroj ({error})
+@msg	couldn't remove the new link ({error})	nepodařilo se odstranit nový odkaz ({error})
+@msg	couldn't restore the old link ({error})	nepodařilo se obnovit původní odkaz ({error})
+@msg	couldn't read the command-line tool ZIP ({error})	nepodařilo se přečíst ZIP nástroje příkazového řádku ({error})
+@msg	the command-line tool ZIP contains duplicate paths	ZIP nástroje příkazového řádku obsahuje duplicitní cesty
+@msg	the command-line tool ZIP contains too many entries	ZIP nástroje příkazového řádku obsahuje příliš mnoho položek
+@msg	the command-line tool ZIP exceeds the maximum unpacked size	ZIP nástroje příkazového řádku překračuje maximální rozbalenou velikost
+@msg	the command-line tool ZIP contains an unsafe path	ZIP nástroje příkazového řádku obsahuje nebezpečnou cestu
+@msg	the command-line tool ZIP contains an unsafe path, link or special file	ZIP nástroje příkazového řádku obsahuje nebezpečnou cestu, odkaz nebo zvláštní soubor
+@msg	the command-line tool ZIP has a nonempty directory entry	ZIP nástroje příkazového řádku obsahuje neprázdnou položku adresáře
+@msg	the command-line tool ZIP has an unexpected unpacked size	ZIP nástroje příkazového řádku má neočekávanou rozbalenou velikost
+@msg	couldn't check the tool's unusual path, so it wasn't installed	nepodařilo se ověřit neobvyklou cestu nástroje, a proto nebyl nainstalován
+@msg	macOS verification of the command-line tool (signature integrity) did not succeed ({error}), so it wasn't installed	ověření nástroje příkazového řádku v macOS (neporušenost podpisu) selhalo ({error}), a proto nebyl nainstalován
+@msg	macOS verification of the command-line tool (developer identity) did not succeed ({error}), so it wasn't installed	ověření nástroje příkazového řádku v macOS (identita vývojáře) selhalo ({error}), a proto nebyl nainstalován
+@msg	macOS verification of the command-line tool (notarization) did not succeed ({error}), so it wasn't installed	ověření nástroje příkazového řádku v macOS (notarizace) selhalo ({error}), a proto nebyl nainstalován
+@msg	{path} already exists and doesn't point to this command-line tool, so it wasn't replaced	{path} již existuje a neodkazuje na tento nástroj příkazového řádku, a proto nebylo nahrazeno
+@msg	the command-line tool's removal record doesn't match this app, so nothing was removed	záznam o odstranění nástroje příkazového řádku neodpovídá této aplikaci, a proto nebylo nic odstraněno
+@msg	{path} isn't a real folder, so nothing was removed through it	{path} není skutečná složka, a proto přes ni nebylo nic odstraněno
+@msg	couldn't inspect {path} ({error})	nepodařilo se prověřit {path} ({error})
+@msg	couldn't create {path} ({error})	nepodařilo se vytvořit {path} ({error})
+@msg	couldn't create a staging folder in {path} ({error})	nepodařilo se vytvořit pracovní složku v {path} ({error})
+@msg	couldn't make {name} runnable ({error})	nepodařilo se nastavit spouštění souboru {name} ({error})
+@msg	couldn't link {path} ({error})	nepodařilo se vytvořit odkaz {path} ({error})
+@msg	couldn't remove {path} ({error})	nepodařilo se odstranit {path} ({error})
+@msg	{error}; {restore}; recovery files were kept at {path}	{error}; {restore}; soubory pro obnovení byly ponechány v {path}
+@msg	couldn't discard {path} ({error})	nepodařilo se zahodit {path} ({error})
+@msg	Couldn't inspect {path} ({error}); its removal record was kept for retry.	Nepodařilo se prověřit {path} ({error}); záznam o odstranění byl ponechán pro další pokus.
+@msg	{path} is still present but couldn't be identified as {name}; it was left alone and its removal record was kept for retry.	{path} stále existuje, ale nepodařilo se určit, zda jde o {name}; nebylo změněno a záznam o odstranění byl ponechán pro další pokus.
+@msg	{name} installed: {version} ({cli})	Aplikace {name} byla nainstalována ve verzi {version} ({cli})
+@msg	{name} installed: {version} (its command-line tool wasn't installed: {error})	Aplikace {name} byla nainstalována ve verzi {version} (nástroj příkazového řádku nebyl nainstalován: {error})
+@msg	{name} installed: {version} (this release publishes no checksum, so only its size was checked) ({cli})	Aplikace {name} byla nainstalována ve verzi {version} (toto vydání neobsahuje kontrolní součet, ověřena byla pouze velikost) ({cli})
+@msg	{name} installed: {version} (this release publishes no checksum, so only its size was checked) (its command-line tool wasn't installed: {error})	Aplikace {name} byla nainstalována ve verzi {version} (toto vydání neobsahuje kontrolní součet, ověřena byla pouze velikost) (nástroj příkazového řádku nebyl nainstalován: {error})
+@msg	{name} updated to {version} ({cli})	Aplikace {name} byla aktualizována na verzi {version} ({cli})
+@msg	{name} updated to {version} (its command-line tool wasn't installed: {error})	Aplikace {name} byla aktualizována na verzi {version} (nástroj příkazového řádku nebyl nainstalován: {error})
+@msg	{name} updated to {version} (this release publishes no checksum, so only its size was checked) ({cli})	Aplikace {name} byla aktualizována na verzi {version} (toto vydání neobsahuje kontrolní součet, ověřena byla pouze velikost) ({cli})
+@msg	{name} updated to {version} (this release publishes no checksum, so only its size was checked) (its command-line tool wasn't installed: {error})	Aplikace {name} byla aktualizována na verzi {version} (toto vydání neobsahuje kontrolní součet, ověřena byla pouze velikost) (nástroj příkazového řádku nebyl nainstalován: {error})
+@msg	{name}'s download does not match the advertised version {version}.	Stažený soubor aplikace {name} neodpovídá oznámené verzi {version}.
+@msg	{name}'s download URL filename does not match selected asset {asset}.	Název souboru v URL ke stažení aplikace {name} neodpovídá vybranému souboru {asset}.
+	Resume CLI	Resume CLI
+	Resume CLI download	Resume CLI download
+	Retry CLI	Retry CLI
+	Retry CLI download	Retry CLI download
+	Discard CLI download	Discard CLI download
+	The command-line tool will also be removed.	The command-line tool will also be removed.
+	Wait for the current operation to finish before uninstalling.	Wait for the current operation to finish before uninstalling.
+@msg	Wait for the current operation to finish before managing the command-line tool.	Wait for the current operation to finish before managing the command-line tool.
+@msg	ArtCraft Launcher couldn't verify that it installed the folder at {path}. Move the folder aside, then retry.	ArtCraft Launcher couldn't verify that it installed the folder at {path}. Move the folder aside, then retry.
+@msg	Choose a folder outside the launcher's command-line tools folder.	Choose a folder outside the launcher's command-line tools folder.
+@msg	The command-line tools folder contains an app or downloads. Move them before trying again.	The command-line tools folder contains an app or downloads. Move them before trying again.

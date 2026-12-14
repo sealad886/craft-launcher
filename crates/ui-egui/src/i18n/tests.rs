@@ -4,7 +4,7 @@
 use std::collections::{BTreeSet, HashSet};
 
 use super::catalog::{Catalog, unescape};
-use super::lang::{name_sort_key, plural_czech, plural_east_slavic, plural_polish};
+use super::lang::{name_sort_key, plural_bosnian, plural_czech, plural_east_slavic, plural_polish};
 use super::{LANGUAGES, Lang, LangInfo, fmt, lang_from_tag, message, tr, trn};
 
 #[test]
@@ -37,10 +37,12 @@ fn rows(lang: &LangInfo) -> Vec<(usize, &str, &str, &str)> {
     out
 }
 
+/// Every catalog that carries rows (English is the built-in source, with no file of its own).
 fn catalogs() -> impl Iterator<Item = &'static LangInfo> {
     LANGUAGES.iter().filter(|l| !l.source.is_empty())
 }
 
+/// The `{name}` placeholders a source or translation line carries, for comparison.
 fn placeholders(template: &str) -> BTreeSet<String> {
     let mut out = BTreeSet::new();
     let mut rest = template;
@@ -136,13 +138,20 @@ fn ellipsis_preserved() {
 fn complete_catalogs_cover_every_ui_literal() {
     let sources = [
         include_str!("../app.rs"),
+        include_str!("../bell.rs"),
         include_str!("../details.rs"),
+        include_str!("../details_gallery.rs"),
+        include_str!("../details_hero.rs"),
+        include_str!("../details_manage.rs"),
         include_str!("../dialogs.rs"),
         include_str!("../card_parts.rs"),
         include_str!("../model.rs"),
         include_str!("../notes.rs"),
+        include_str!("../nightly.rs"),
         include_str!("../settings.rs"),
         include_str!("../settings_dialog.rs"),
+        include_str!("../settings_general.rs"),
+        include_str!("../version_menu.rs"),
         include_str!("../views.rs"),
         include_str!("../widgets.rs"),
         // The desktop shell's tray menu and tooltip.
@@ -200,6 +209,15 @@ fn complete_catalogs_translate_every_tagline() {
 }
 
 #[test]
+fn update_all_accessible_name_starts_with_visible_caption_in_every_language() {
+    for lang in Lang::all() {
+        let caption = tr(lang, "Update all");
+        let accessible_name = tr(lang, "Update all ({count})");
+        assert!(accessible_name.starts_with(caption), "{}: {accessible_name:?} must start with {caption:?}", lang.code());
+    }
+}
+
+#[test]
 fn product_names_stay_in_english() {
     for lang in Lang::all() {
         for name in ["ArtCraft Launcher", "Craft App Suite", "Launcher"] {
@@ -221,6 +239,28 @@ fn russian_plural_rule_works() {
     }
     assert_eq!(trn(Lang::RU, 21, "{n} day ago", "{n} days ago"), "21 день назад");
     assert_eq!(trn(Lang::RU, 3, "{n} day ago", "{n} days ago"), "3 дня назад");
+}
+
+#[test]
+fn ukrainian_locales_and_plurals_work() {
+    for tag in ["uk", "uk-UA", "uk_UA.UTF-8", "UK_ua"] {
+        assert_eq!(lang_from_tag(tag), Some(Lang::UK), "{tag}");
+    }
+    assert_eq!(super::detect::first_supported(["xx-XX", "uk-UA", "en-US"]), Some(Lang::UK));
+    // Ukrainian counts share Russian's rule: 1 (but not 11) is "one", 2–4 (but not 12–14) "few",
+    // everything else "many".
+    assert_eq!(trn(Lang::UK, 1, "{n} app", "{n} apps"), "1 застосунок");
+    assert_eq!(trn(Lang::UK, 3, "{n} app", "{n} apps"), "3 застосунки");
+    assert_eq!(trn(Lang::UK, 5, "{n} app", "{n} apps"), "5 застосунків");
+    assert_eq!(trn(Lang::UK, 21, "{n} day ago", "{n} days ago"), "21 день тому");
+    assert_eq!(trn(Lang::UK, 22, "{n} day ago", "{n} days ago"), "22 дні тому");
+    assert_eq!(trn(Lang::UK, 12, "{n} day ago", "{n} days ago"), "12 днів тому");
+    // A key the Ukrainian catalog doesn't carry falls back to the English forms.
+    assert_eq!(trn(Lang::UK, 3, "{n} unknown item", "{n} unknown items"), "3 unknown items");
+    assert_eq!(super::tr_ctx(Lang::UK, "month", "Mar"), "бер.");
+    assert_eq!(tr(Lang::UK, "{month} {day}, {year}"), "{day} {month} {year}");
+    assert_eq!(message(Lang::UK, "PhotoCraft updated to 0.5.0"), "Застосунок PhotoCraft оновлено до 0.5.0");
+    assert_eq!(tr(Lang::UK, "Untranslated diagnostic"), "Untranslated diagnostic");
 }
 
 #[test]
@@ -361,6 +401,33 @@ fn spanish_locales_and_plurals_work() {
     assert_eq!(trn(Lang::ES, 3, "{n} day ago", "{n} days ago"), "hace 3 días");
     assert_eq!(tr(Lang::ES, "{month} {day}, {year}"), "{day} {month} {year}");
     assert_eq!(message(Lang::ES, "PhotoCraft updated to 0.5.0"), "PhotoCraft actualizada a 0.5.0");
+}
+
+/// Bosnian locale tags resolve to Bosnian, its plural rule picks `one`, `few` and `other` at the
+/// edges (21 is `one`, 12–14 are `other`), and counts, dates and messages read in Bosnian.
+#[test]
+fn bosnian_locales_and_plurals_work() {
+    for tag in ["bs", "bs-BA", "bs_BA.UTF-8", "bs-Latn-BA", "BS_ba"] {
+        assert_eq!(lang_from_tag(tag), Some(Lang::BS), "{tag}");
+    }
+    assert_eq!(super::detect::first_supported(["xx-XX", "bs-BA", "en-US"]), Some(Lang::BS));
+    for n in [1, 21, 101] {
+        assert_eq!(plural_bosnian(n), 0, "{n}");
+    }
+    for n in [2, 3, 4, 22, 104] {
+        assert_eq!(plural_bosnian(n), 1, "{n}");
+    }
+    for n in [0, 5, 11, 12, 14, 15, 100, 111] {
+        assert_eq!(plural_bosnian(n), 2, "{n}");
+    }
+    assert_eq!(trn(Lang::BS, 1, "{n} app", "{n} apps"), "1 aplikacija");
+    assert_eq!(trn(Lang::BS, 3, "{n} app", "{n} apps"), "3 aplikacije");
+    assert_eq!(trn(Lang::BS, 5, "{n} app", "{n} apps"), "5 aplikacija");
+    assert_eq!(trn(Lang::BS, 21, "{n} day ago", "{n} days ago"), "prije 21 dan");
+    assert_eq!(tr(Lang::BS, "{month} {day}, {year}"), "{day}. {month} {year}.");
+    assert_eq!(super::tr_ctx(Lang::BS, "month", "Mar"), "mar");
+    assert_eq!(super::tr_ctx(Lang::BS, "month", "May"), "maj");
+    assert_eq!(message(Lang::BS, "PhotoCraft updated to 0.5.0"), "PhotoCraft je ažuriran na 0.5.0");
 }
 
 #[test]
@@ -582,8 +649,8 @@ fn language_labels_come_from_the_registry() {
     assert_eq!(Settings::language_label(Lang::JA.code(), Some(Lang::JA)), "Japanese (日本語)");
     assert_eq!(Settings::language_label(Lang::KA.code(), None), "Georgian");
     assert_eq!(Settings::language_label(Lang::KA.code(), Some(Lang::KA)), "Georgian (ქართული)");
-    assert_eq!(Settings::language_label(Settings::LANGUAGE_AUTO, None), "Auto");
-    assert_eq!(Settings::language_label("xx", None), "Auto");
+    assert_eq!(Settings::language_label(Settings::LANGUAGE_AUTO, None), "Automatic");
+    assert_eq!(Settings::language_label("xx", None), "Automatic");
 }
 
 // The parser.
@@ -631,6 +698,129 @@ fn message_templates_match_real_messages() {
 }
 
 #[test]
+fn complete_catalogs_translate_cli_results_and_preserve_runtime_values() {
+    let cases: &[(&str, &[&str])] = &[
+        ("PdfCraft command-line tool 0.20.0 was installed", &["PdfCraft", "0.20.0"]),
+        ("PdfCraft command-line tool was removed", &["PdfCraft"]),
+        ("Enable this app's command-line tool on macOS before installing it.", &["macOS"]),
+        ("Check for updates before installing the command-line tool.", &[]),
+        ("Check for updates after changing the selected version before installing the command-line tool.", &[]),
+        ("Install the selected app version before installing its matching command-line tool.", &[]),
+        ("this release has no command-line tool; the installed tool stays at 0.19.0", &["0.19.0"]),
+        ("this release has no command-line tool for this platform", &[]),
+        ("the command-line tool reports version 0.19.0, but this release requires 0.20.0", &["0.19.0", "0.20.0"]),
+        ("PdfCraft's download does not match the advertised version 0.20.0.", &["PdfCraft", "0.20.0"]),
+        ("PdfCraft's download URL filename does not match selected asset pdfcraft-cli-0.20.0.zip.", &["PdfCraft", "pdfcraft-cli-0.20.0.zip"]),
+        ("PdfCraft installed: 0.20.0 (PdfCraft command-line tool 0.20.0 was installed)", &["PdfCraft", "0.20.0"]),
+        (
+            "PdfCraft updated to 0.20.0 (its command-line tool wasn't installed: this release has no command-line tool; the installed tool stays at 0.19.0)",
+            &["PdfCraft", "0.20.0", "0.19.0"],
+        ),
+        (
+            "PdfCraft installed: 0.20.0 (this release publishes no checksum, so only its size was checked) (PdfCraft command-line tool 0.20.0 was installed)",
+            &["PdfCraft", "0.20.0"],
+        ),
+        (
+            "PdfCraft command-line tool couldn't be removed (couldn't inspect /tmp/CLI tools/PdfCraft (Permission denied)); its record was kept for retry.",
+            &["PdfCraft", "/tmp/CLI tools/PdfCraft", "Permission denied"],
+        ),
+        (
+            "PdfCraft command-line tool was removed, but its removal record couldn't be saved (Disk full); its record was kept for retry.",
+            &["PdfCraft", "Disk full"],
+        ),
+        (
+            "couldn't save the command-line tool's record (Disk full); couldn't restore the old tool (Permission denied); recovery files were kept at /tmp/CLI tools/PdfCraft",
+            &["Disk full", "Permission denied", "/tmp/CLI tools/PdfCraft"],
+        ),
+        ("the command-line tool ZIP contains an unsafe path, link or special file", &["ZIP"]),
+        (
+            "macOS verification of the command-line tool (signature integrity) did not succeed (codesign status 1), so it wasn't installed",
+            &["macOS", "codesign status 1"],
+        ),
+        (
+            "macOS verification of the command-line tool (developer identity) did not succeed (codesign status 1), so it wasn't installed",
+            &["macOS", "codesign status 1"],
+        ),
+        (
+            "macOS verification of the command-line tool (notarization) did not succeed (codesign status 1), so it wasn't installed",
+            &["macOS", "codesign status 1"],
+        ),
+        ("couldn't discard /tmp/CLI tools/PdfCraft (Permission denied)", &["/tmp/CLI tools/PdfCraft", "Permission denied"]),
+        (
+            "Couldn't inspect /tmp/CLI tools/PdfCraft (Permission denied); its removal record was kept for retry.",
+            &["/tmp/CLI tools/PdfCraft", "Permission denied"],
+        ),
+        (
+            "/tmp/CLI tools/PdfCraft is still present but couldn't be identified as PdfCraft; it was left alone and its removal record was kept for retry.",
+            &["/tmp/CLI tools/PdfCraft", "PdfCraft"],
+        ),
+    ];
+    for lang in Lang::all().filter(|lang| lang.complete_menus()) {
+        for &(source, values) in cases {
+            let translated = message(lang, source);
+            assert_ne!(translated.as_str(), source, "{}: untranslated CLI result {source}", lang.code());
+            for &value in values {
+                assert!(translated.contains(value), "{}: lost runtime value {value:?}: {translated}", lang.code());
+            }
+            for english in ["command-line tool", "couldn't inspect", "wasn't installed", "was installed", "recovery files were kept", "no checksum"] {
+                assert!(!translated.contains(english), "{}: untranslated nested CLI result: {translated}", lang.code());
+            }
+        }
+    }
+}
+
+#[test]
+fn complete_catalogs_translate_composed_cli_results_before_generic_version_messages() {
+    for lang in Lang::all().filter(|lang| lang.complete_menus()) {
+        for result in ["PdfCraft installed: 0.20.0", "PdfCraft updated to 0.20.0"] {
+            for checksum in ["", " (this release publishes no checksum, so only its size was checked)"] {
+                for cli in [
+                    "PdfCraft command-line tool 0.20.0 was installed",
+                    "its command-line tool wasn't installed: this release has no command-line tool; the installed tool stays at 0.19.0",
+                ] {
+                    let source = format!("{result}{checksum} ({cli})");
+                    let translated = message(lang, &source);
+                    for value in ["PdfCraft", "0.20.0"] {
+                        assert!(translated.contains(value), "{}: lost {value}: {translated}", lang.code());
+                    }
+                    if source.contains("0.19.0") {
+                        assert!(translated.contains("0.19.0"), "{}: lost retained CLI version: {translated}", lang.code());
+                    }
+                    for english in ["command-line tool", "wasn't installed", "no checksum"] {
+                        assert!(!translated.contains(english), "{}: generic version template captured CLI result: {translated}", lang.code());
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn nested_message_translation_keeps_identities_and_unknown_reasons_literal() {
+    let cat = Catalog::parse(
+        "@msg\tknown failure\tbekannter Fehler\n\
+         @msg\tresult: {error}\tErgebnis: {error}\n\
+         @msg\tidentity: {name}, {version}, {path}\tIdentität: {name}, {version}, {path}\n",
+    );
+    assert_eq!(cat.message("result: known failure").as_deref(), Some("Ergebnis: bekannter Fehler"));
+    assert_eq!(cat.message("result: external stderr: ünicode {name}").as_deref(), Some("Ergebnis: external stderr: ünicode {name}"));
+    assert_eq!(
+        cat.message("identity: known failure, known failure, known failure").as_deref(),
+        Some("Identität: known failure, known failure, known failure")
+    );
+}
+
+#[test]
+fn nested_message_translation_has_a_fixed_depth_limit() {
+    let cat = Catalog::parse("@msg\twrap({error})\tHülle({error})\n");
+    let input = format!("{}external reason{}", "wrap(".repeat(12), ")".repeat(12));
+    let translated = cat.message(&input).expect("outer wrapper is translated");
+    assert_eq!(translated.matches("Hülle(").count(), 8);
+    assert_eq!(translated.matches("wrap(").count(), 4);
+    assert!(translated.contains("external reason"));
+}
+
+#[test]
 fn complete_catalogs_translate_package_formats() {
     use artcraft_launcher_core::PackageKind;
     let kinds = [
@@ -641,6 +831,7 @@ fn complete_catalogs_translate_package_formats() {
         PackageKind::Rpm,
         PackageKind::ArchPkg,
         PackageKind::Flatpak,
+        PackageKind::FreeBsdPkg,
         PackageKind::TarGz,
     ];
     for lang in Lang::all().filter(|l| l.complete_menus()) {
@@ -650,6 +841,8 @@ fn complete_catalogs_translate_package_formats() {
     }
 }
 
+/// The Settings picker lists English first, then every other language by its own name with accents
+/// folded (Bosanski under B, Čeština under C), Latin names before Cyrillic and Cyrillic before CJK.
 #[test]
 fn picker_lists_english_first_then_names_alphabetically() {
     let order = Lang::for_picker();
@@ -658,6 +851,7 @@ fn picker_lists_english_first_then_names_alphabetically() {
     let keys: Vec<String> = order[1..].iter().map(|l| name_sort_key(l.name())).collect();
     assert!(keys.windows(2).all(|w| w[0] <= w[1]), "{keys:?}");
     let pos = |code: &str| order.iter().position(|l| l.code() == code).unwrap_or_else(|| panic!("{code} registered"));
+    assert!(pos("bs") < pos("cs"), "Bosanski sorts under B");
     assert!(pos("cs") < pos("de"), "Čeština sorts under C, not after Z");
     assert!(pos("fr") < pos("hu"), "Magyar sorts under M, not under its code");
     assert!(pos("pt-BR") < pos("ru"), "Latin names come before Cyrillic");

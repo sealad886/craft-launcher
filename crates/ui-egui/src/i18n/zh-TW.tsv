@@ -59,6 +59,7 @@
 	Discard download	捨棄下載
 	Release notes	更新說明
 	Reinstall	重新安裝
+	Add desktop shortcut	新增桌面捷徑
 	Uninstall…	解除安裝…
 	All releases	所有版本
 	ArtCraft Launcher {version} is available.	ArtCraft Launcher {version} 已推出。
@@ -76,6 +77,7 @@
 	Only when I ask	僅在我要求時
 	Automatically download and install updates	自動下載並安裝更新
 	Ask for permission once when updating all apps	更新所有應用程式時僅請求一次權限
+	To use the tools in Terminal, add this line to your shell's start-up file:	若要在終端機中使用這些工具，請將下面這一行加入 shell 的啟動檔：
 	Notify me when an installed app has an update	已安裝的應用程式有更新時通知我
 	Include pre-releases (betas and release candidates)	包含預先發行版（Beta 版與候選發行版）
 	Installing on Linux	在 Linux 上安裝
@@ -85,6 +87,7 @@
 	Updates always use the format an app was installed with.	更新一律沿用應用程式安裝時的格式。
 	Running in the background	在背景執行
 	Keep running in the tray when the window is closed	關閉視窗後仍在系統匣中執行
+	Hide ArtCraft Launcher from the Dock while in the background	在背景執行時從 Dock 隱藏 ArtCraft Launcher
 	ArtCraft Launcher is still running	ArtCraft Launcher 仍在執行
 	It's in the tray: open it or quit it from the tray icon, or turn this off in the settings.	它位於系統匣中：請從系統匣圖示開啟或結束，或在設定中關閉此功能。
 	Show the window on the current desktop	在目前的桌面顯示視窗
@@ -125,8 +128,8 @@ month	Oct	10月
 month	Nov	11月
 month	Dec	12月
 	Not checked yet	尚未檢查
-	GitHub's hourly limit was reached; full details return in {min} min	已達到 GitHub 的每小時上限；完整資訊將在 {min} 分鐘後恢復
-	GitHub limit hit; back in {min} min	已觸及 GitHub 上限；{min} 分鐘後恢復
+	Next GitHub check at {time}	下次檢查 GitHub：{time}
+	Next check at {time}	下次檢查：{time}
 	Installing for {platform}	正在為 {platform} 安裝
 	Downloads for {platform}	{platform} 適用的下載項目
 	No downloads for this system	此系統沒有可下載的項目
@@ -253,6 +256,7 @@ filter	Installed	已安裝
 	Join the ArtCraft Discord	加入 ArtCraft Discord
 @plural	ArtCraft Launcher · {n} update available|ArtCraft Launcher · {n} updates available	ArtCraft Launcher · {n} 個更新可用
 @plural	{n} app|{n} apps	{n} 個應用程式
+@plural	{count} download|{count} downloads	下載 {count} 次
 artcraft	AI image and video creation	AI 影像與影片創作
 photocraft	Image editing	影像編輯
 vectorcraft	Vector illustration	向量插畫
@@ -267,8 +271,10 @@ gridcraft	Spreadsheets and data	試算表與資料
 craft-anything	Find out how any software works, then craft your own	了解任何軟體如何運作，然後打造屬於你自己的版本
 solidcraft	Parametric 3D CAD	參數式 3D CAD
 mailcraft	Mail, calendar and contacts	郵件、行事曆與聯絡人
+notecraft	Notes, notebooks and canvas pages	筆記、筆記本與畫布頁面
 cadcraft	Computer-aided design and drafting	電腦輔助設計與製圖
 soundcraft	Recording, editing and mixing audio	錄音、剪輯與混音
+loopcraft	Pattern-based music workstation	以樂段編排的音樂工作站
 figcraft	Interface design and prototyping	介面設計與原型製作
 	Show in Files	在檔案管理員中顯示
 	Loading ArtCraft Launcher…	正在載入 ArtCraft Launcher…
@@ -288,6 +294,8 @@ figcraft	Interface design and prototyping	介面設計與原型製作
 	Pin to top	置頂
 	Unpin	取消置頂
 	Pinned	已置頂
+	Pin {name} to top	將 {name} 置頂
+	Unpin {name}	取消置頂 {name}
 	Reorder {name}	重新排序 {name}
 	Move up	上移
 	Move down	下移
@@ -307,6 +315,10 @@ figcraft	Interface design and prototyping	介面設計與原型製作
 	Retry update to {version}	重試更新至 {version}
 	The download is still here. It's checked again, then installed.	下載的檔案仍在。會再次檢查，然後安裝。
 	Waiting for another app…	正在等待另一個應用程式…
+	Waiting for another download…	正在等待其他下載…
+	Simultaneous downloads	同時下載數
+	No limit	不限制
+	Downloads running together share your connection, so each one is slower.	同時進行的下載會共用網路連線，因此每個下載都會變慢。
 	Waiting for other installs…	正在等待其他安裝…
 	Installer (.msi)	安裝程式（.msi）
 	Portable (.zip)	免安裝版（.zip）
@@ -315,12 +327,14 @@ figcraft	Interface design and prototyping	介面設計與原型製作
 	RPM package (.rpm)	RPM 套件（.rpm）
 	Arch package (.pkg.tar.zst)	Arch 套件（.pkg.tar.zst）
 	Flatpak bundle	Flatpak 組合包
+	FreeBSD package (.pkg)	FreeBSD package (.pkg)
 	Tarball (.tar.gz)	Tarball（.tar.gz）
 	App details	應用程式詳細資訊
 	More actions for {name}	{name} 的其他動作
 	Close (Esc)	關閉（Esc）
 	Features	功能
 	Latest release	最新發行版
+	What's Changed	更新內容
 	Version	版本
 	Platforms	平台
 	Releases	發行版本
@@ -357,6 +371,9 @@ figcraft	Interface design and prototyping	介面設計與原型製作
 @msg	custom install folders aren't supported on this system	此系統不支援自訂安裝資料夾
 @msg	{path} already exists and wasn't installed by ArtCraft Launcher	{path} 已存在，且不是由 ArtCraft Launcher 安裝的
 @msg	couldn't move {path} to Trash ({reason}). Remove it in Finder instead.	無法將 {path} 移至垃圾桶（{reason}）。請改在 Finder 中將其移除。
+@msg	Desktop shortcut created for {name}	已為 {name} 建立桌面捷徑
+@msg	Couldn't create the desktop shortcut: {e}	無法建立桌面捷徑：{e}
+@msg	A desktop shortcut named {name} already exists	名為 {name} 的桌面捷徑已存在
 	Apps are placed inside this folder.	應用程式會放在此資料夾內。
 	Replace what's there?	要取代現有內容嗎？
 	{path} already exists. Installing {name} will overwrite it.	{path} 已存在。安裝 {name} 將會覆寫它。
@@ -408,3 +425,596 @@ anicraft	Classic tweens with eight easing presets and custom ease curves, plus s
 	Unlock version?	解除版本鎖定？
 	{app} is pinned to {version}. Follow the latest release instead?	{app} 已鎖定為 {version}。是否改為使用最新版本？
 	Unlock	解除鎖定
+
+	AI agents	AI 代理
+	While this is on, AI apps that use MCP, such as Claude, Cursor or LM Studio, can work with every installed Craft app through one entry. While it is off, no agent can reach them, and the entries added here are removed.	開啟後，Claude、Cursor 或 LM Studio 等使用 MCP 的 AI 應用程式只需一個項目，即可使用所有已安裝的 Craft 應用程式。關閉後，任何代理都無法存取它們，並會移除在此加入的項目。
+	Quick install	快速安裝
+	Adds the Craft apps to that client. Restart the client afterwards.	將 Craft 應用程式加入該用戶端。之後請重新啟動用戶端。
+	Other clients	其他用戶端
+	Copy the configuration and paste it into the client's MCP settings.	複製設定，並將其貼到用戶端的 MCP 設定中。
+	Copy JSON	複製 JSON
+	Copy for VS Code	複製為 VS Code 格式
+	Copy for Codex (TOML)	複製為 Codex 格式 (TOML)
+	Configuration copied.	已複製設定。
+	{client} loads its MCP servers only when it starts, so the Craft apps appear after a restart. Restarting closes {client}, including a reply it is still writing.	{client} 只在啟動時載入 MCP 伺服器，因此 Craft 應用程式會在重新啟動後出現。重新啟動會關閉 {client}，包括正在產生的回覆。
+	Restart {client}	重新啟動 {client}
+	Restarting {client}…	正在重新啟動 {client}…
+	The Craft gateway (craft-ai-mcp) is not installed beside the launcher.	啟動器旁未安裝 Craft 閘道 (craft-ai-mcp)。
+	Let AI agents use Craft apps	允許 AI 代理使用 Craft 應用程式
+	Apps agents can reach: {count}	代理可使用的應用程式：{count}
+	Added	已加入
+	Remove	移除
+	Add	加入
+# The page toggle (Apps, Fonts), the Fonts page and its download switch in Settings.
+	Fonts	字型
+	Allow font downloads	允許下載字型
+	Couldn't change the font download setting: {e}	無法變更字型下載設定：{e}
+	Fonts download from their sources only when you install one. Font previews have their own setting below. Every Craft app shares this setting.	只有在你安裝字型時，才會從其來源下載字型。字型預覽在下方有單獨的設定。所有 Craft 應用程式共用這項設定。
+	Sources	來源
+	Apps	應用程式
+	Fonts for every Craft app	供所有 Craft 應用程式使用的字型
+# The font preview settings in Settings' Fonts box.
+	Show font previews	顯示字型預覽
+	Advanced	進階
+	Font preview server	字型預覽伺服器
+	Couldn't use this server: {e}	無法使用這部伺服器：{e}
+	Couldn't change the font previews setting: {e}	無法變更字型預覽設定：{e}
+	Set by {name} in the environment.	由環境變數 {name} 設定。
+	Fonts you haven't installed show their previews from this server, and installs try it first. Empty uses the default server.	尚未安裝的字型會從這部伺服器顯示預覽，安裝時也會先試用這部伺服器。留空則使用預設伺服器。
+
+# New pre-release UI: explicit English fallback; translations are supplied through craft-i18n.
+	Enable developer builds	Enable developer builds
+	Enable developer builds?	Enable developer builds?
+	Install developer build	Install developer build
+	New builds as the apps evolve. Stable copies stay separate.	New builds as the apps evolve. Stable copies stay separate.
+	No developer build is available yet.	No developer build is available yet.
+	Only this developer build will be removed. Stable copies and user data are kept.	Only this developer build will be removed. Stable copies and user data are kept.
+	Only verified, isolated builds are installable. Turning this off never deletes installed copies or their data.	Only verified, isolated builds are installable. Turning this off never deletes installed copies or their data.
+	Open stable	Open stable
+	Developer Builds	Developer Builds
+	Developer Build	Developer Build
+	Developer builds are off. Installed copies and their data are kept.	Developer builds are off. Installed copies and their data are kept.
+	Developer build installation is unavailable on this platform.	Developer build installation is unavailable on this platform.
+	Show installed copy	Show installed copy
+	Stable	Stable
+	These are developer builds. They will have issues and may lose work.	These are developer builds. They will have issues and may lose work.
+	They install separately with separate settings. Keep backups: files saved by a newer build may not open in stable versions.	They install separately with separate settings. Keep backups: files saved by a newer build may not open in stable versions.
+	Try nightly builds	Try nightly builds
+	Turn off developer builds	Turn off developer builds
+	Uninstall developer build	Uninstall developer build
+	Uninstall developer build?	Uninstall developer build?
+	Uninstall developer build…	Uninstall developer build…
+
+# Nightly UI clarification (English fallback; translations are maintained in craft-i18n)
+	Developer builds are off.	Developer builds are off.
+	Installed copies and their data are kept. To discover new builds, enable developer builds in Settings.	Installed copies and their data are kept. To discover new builds, enable developer builds in Settings.
+	Installed developer build	Installed developer build
+	Nightly builds use a separate install and settings. Stable updates stay unchanged.	Nightly builds use a separate install and settings. Stable updates stay unchanged.
+
+# Availability-only Developer Builds destination. English fallback, except the channel paragraph:
+# its translation predates the rename to Developer Builds and is kept until storytold/craft-i18n updates it.
+	Could not check for developer builds.	Could not check for developer builds.
+	No developer builds are available yet.	No developer builds are available yet.
+	The developer channel is updated automatically every night with the latest code. It may have bugs, performance and stability issues, and unfinished work. Please use the stable channel for important work.	預先發佈管道每晚會以最新程式碼自動更新，可能存在錯誤、效能與穩定性問題，以及尚未完成的功能。重要工作請使用穩定版管道。
+	The developer channel is updated automatically every night with the latest code. {warning} Please use the stable channel for important work.	The developer channel is updated automatically every night with the latest code. {warning} Please use the stable channel for important work.
+	It may have bugs, performance and stability issues, and unfinished work.	It may have bugs, performance and stability issues, and unfinished work.
+
+# Approved consent Copy A: translated paragraphs. The translations predate the rename to Developer Builds
+# and are kept unchanged until storytold/craft-i18n updates their wording.
+	Developer builds let you try new work early, but they will have bugs and may lose unsaved work.	預先發佈版本讓你提早體驗新功能，但其中會有錯誤，也可能導致尚未儲存的工作遺失。
+	They install alongside your stable apps with their own settings and data, leaving your stable setup untouched. Always back up important files before opening them in a developer build, as newer saves may not open in stable versions.	預先發佈版本會與穩定版應用程式並行安裝，使用各自獨立的設定與資料，不會更動你的穩定版環境。在預先發佈版本中開啟重要檔案前，請務必先備份，因為以較新版本儲存的檔案可能無法在穩定版中開啟。
+	You can turn this off at any time without deleting your installed developer builds or their data.	你可以隨時關閉此選項，而不會刪除已安裝的預先發佈版應用程式或其資料。
+
+# Nightly build calendar date (date-only, never publication time or a local timestamp).
+	{month}/{day}/{year}	{year}/{month}/{day}
+
+# Distinct nightly discovery; ordinary beta/RC filtering remains unchanged.
+	Nightly builds	每夜組建
+	Discover nightly builds (Developer Builds page)	探索每夜組建（Developer Builds 頁面）
+	Separate installs, settings and data. Turning this off keeps installed copies and their data.	安裝、設定和資料皆獨立。關閉後仍會保留已安裝的副本及其資料。
+	Developer builds aren't available on this platform yet.	Developer builds aren't available on this platform yet.
+	Betas and release candidates can replace your stable installation.	測試版與候選發行版可能會取代您的穩定版安裝。
+
+# Nightly status (English fallback; localization is maintained upstream).
+	Previous verified result is stale. Check again before installing.	Previous verified result is stale. Check again before installing.
+	Last verified: {ago}	Last verified: {ago}
+	Last attempt: {ago}	Last attempt: {ago}
+	Retry available in {minutes} min	Retry available in {minutes} min
+	Announcements	公告
+	No announcements	目前沒有公告
+@plural	Announcements, {n} unread|Announcements, {n} unread	公告，{n} 則未讀
+# Going back from a copy whose version has no release of its own (English fallback; translations are maintained in craft-i18n).
+	Go back to {version}?	Go back to {version}?
+	{app} {installed} isn't published, so if going back to {chosen} fails, the launcher reinstalls {fallback} instead. That's most likely the version you have.	{app} {installed} isn't published, so if going back to {chosen} fails, the launcher reinstalls {fallback} instead. That's most likely the version you have.
+	Go back	Go back
+	{app} {installed} isn't published any more, so if going back to {chosen} fails, the launcher can't put it back and {app} won't be installed. You can then install it again from the launcher.	{app} {installed} isn't published any more, so if going back to {chosen} fails, the launcher can't put it back and {app} won't be installed. You can then install it again from the launcher.
+	Going back to an older version of {app} isn't available for this kind of install yet.	Going back to an older version of {app} isn't available for this kind of install yet.
+@msg	Verification of this Developer Build is waiting for the server’s retry deadline. Refreshing the catalog does not bypass that wait.	Verification of this Developer Build is waiting for the server’s retry deadline. Refreshing the catalog does not bypass that wait.
+
+# Developer Builds card and operation feedback
+	Available · {date}	Available · {date}
+	Available: {version}	Available: {version}
+	Build details	Build details
+	Build info is outdated.	Build info is outdated.
+	Check for updates.	Check for updates.
+	Couldn’t check {app} for updates: {reason}	Couldn’t check {app} for updates: {reason}
+	Couldn’t finish installing the {app} developer build: {reason}	Couldn’t finish installing the {app} developer build: {reason}
+	Couldn’t finish uninstalling the {app} developer build: {reason}	Couldn’t finish uninstalling the {app} developer build: {reason}
+	Couldn’t open the {app} developer build: {reason}	Couldn’t open the {app} developer build: {reason}
+	Couldn’t show the {app} developer build: {reason}	Couldn’t show the {app} developer build: {reason}
+	Couldn’t verify the latest build.	Couldn’t verify the latest build.
+	Installed · {date}	Installed · {date}
+	Installed: {version}	Installed: {version}
+	Last seen	Last seen
+	Last seen · {date}	Last seen · {date}
+	Last seen: {version}	Last seen: {version}
+	No verified build information.	No verified build information.
+	Not checked yet.	Not checked yet.
+	This build can’t be installed.	This build can’t be installed.
+	Update available · {date}	Update available · {date}
+	Wait for the next check.	Wait for the next check.
+	{app} developer build: {reason}	{app} developer build: {reason}
+	Check for updates to install.	Check for updates to install.
+	Show in folder	Show in folder
+	Check details	Check details
+	Couldn’t check for developer builds.	Couldn’t check for developer builds.
+	Developer builds need attention.	Developer builds need attention.
+	No developer builds available · checked {ago}	No developer builds available · checked {ago}
+	Some apps couldn’t be checked.	Some apps couldn’t be checked.
+	Some apps still need to be checked.	Some apps still need to be checked.
+	Try checking again.	Try checking again.
+	Nightly only	僅限 Nightly
+	Available in Developer Builds	可在 Developer Builds 中取得
+stencilcraft	Vinyl, stencil and laser cut studio	卡典西德、模板與雷射切割工作室
+	Icon size	圖示大小
+	Small	小
+	Medium	中
+	Large	大
+	All apps	所有應用程式
+	Extensions	擴充功能
+	Filter extensions	篩選擴充功能
+	No matching extensions	沒有符合條件的擴充功能
+	Retry	重試
+	Connection lost	連線中斷
+	Installed for the Craft apps only: the copy into the system font folder was refused	已安裝，僅供 Craft 應用程式使用：複製到系統字型資料夾的操作遭到拒絕
+	The font is no longer installed, so it was not shared	該字型已不再安裝，因此未共用
+	Previous	上一頁
+	Next	下一頁
+	General	一般
+	Storage	儲存空間
+	Overview	總覽
+	Gallery	Gallery
+	Manage	管理
+	Discover	探索
+	View	檢視
+	All fonts	所有字型
+	Favourites	收藏
+	Filters	篩選
+	Search fonts	搜尋字型
+	Preview	預覽
+	Make every pixel yours	讓每個像素展現你的風格
+	Variable fonts	可變字型
+	No fonts found	找不到字型
+	Description	說明
+	Publisher	發行者
+	Actions	動作
+	Search apps, fonts, extensions	搜尋應用程式、字型與擴充功能
+	Loading…	正在載入…
+	Results: {count}	結果：{count}
+	About this app	關於此應用程式
+	Installation	安裝
+	Top rated	評分最高
+	Browse by Craft app	依 Craft 應用程式瀏覽
+	New on craft.ing	craft.ing 最新上架
+	Theme	佈景主題
+	Density	密度
+	Compact	精簡
+	Comfortable	舒適
+	Text size	文字大小
+	Unread	未讀
+	Mark all read	全部標示為已讀
+	View announcement	檢視公告
+	Add a community app	新增社群應用程式
+	Browse community projects on craft.ing.	在 craft.ing 瀏覽社群專案。
+	Open Extensions	開啟擴充功能
+	Custom app icons	自訂應用程式圖示
+	Change icon	變更圖示
+	Set icon	設定圖示
+	Reset icon	重設圖示
+	{count} downloads · {size}	下載 {count} 次 · {size}
+	All categories	所有類別
+	Close matches for “{query}”	與「{query}」相近的結果
+	Works with	Works with
+	Mode	Mode
+	Themes and presets	Themes and presets
+	Show less	Show less
+	View all	View all
+	Update all	全部更新
+	Sort available: {order}	Sort available: {order}
+	No stable release	No stable release
+	Featured	Featured
+	Follow the system or choose a mode.	Follow the system or choose a mode.
+	Launcher color palette.	Launcher color palette.
+	Logo	Logo
+	The ArtCraft logo in the header.	The ArtCraft logo in the header.
+	Wordmark	Wordmark
+	Wordmark, accent A	Wordmark, accent A
+	Accent wordmark	Accent wordmark
+	A mark	A mark
+	Accent A mark	Accent A mark
+	A mark on accent	A mark on accent
+	Comfortable gives controls more room.	Comfortable gives controls more room.
+	Scales interface text.	Scales interface text.
+	Sets the app icon size on catalog cards.	Sets the app icon size on catalog cards.
+	{count} styles	{count} styles
+	View details	View details
+	Catalog source	Catalog source
+	App access	App access
+	Reset filters	Reset filters
+	Script	Script
+	Any script	Any script
+	Any language	Any language
+	Source	Source
+	All sources	All sources
+	Catalog order	Catalog order
+	Styles	Styles
+	Category	Category
+	All types	All types
+	{count} extensions	{count} extensions
+	By {name}	由 {name} 製作
+	Current Version	已安裝版本
+	Available Version	Available Version
+	Search apps, fonts	Search apps, fonts
+	AI connections	AI connections
+	AI provider connections are not configurable in this build yet.	AI provider connections are not configurable in this build yet.
+	Release	Release
+	App size	App size
+	Beta	Beta
+	Support	Support
+	Source code	Source code
+	App website	App website
+	Release history	Release history
+	What's new in {version}	What's new in {version}
+	Released {date} · {channel}	Released {date} · {channel}
+	Installing {version} keeps it pinned.	Installing {version} keeps it pinned.
+	Files saved by a newer version may not open in an older one.	Files saved by a newer version may not open in an older one.
+	Pause	Pause
+	Downloading {name} {version}	Downloading {name} {version}
+	Nightly settings	每夜組建設定
+	Build {id}	組建 {id}
+	Custom	Custom
+	Lock card order	Lock card order
+	Unlock card order	Unlock card order
+	Back to top	Back to top
+	Installed with	Installed with
+	Pinned to {version}	Pinned to {version}
+	Location	Location
+	Copy path	Copy path
+	Launch options	Launch options
+	Keep running in the tray	Keep running in the tray
+	When you close the window. Open or quit it from the tray icon.	When you close the window. Open or quit it from the tray icon.
+	Open on the current desktop	Open on the current desktop
+	Shows the window on the desktop you are using.	Shows the window on the desktop you are using.
+	Opens ArtCraft Launcher when you sign in.	Opens ArtCraft Launcher when you sign in.
+	Start with Windows	Start with Windows
+	Start at login	Start at login
+	Only show apps made by the Craft team.	Only show apps made by the Craft team.
+	Open Discord	Open Discord
+	The launcher follows your system language unless you pick one.	The launcher follows your system language unless you pick one.
+	Automatic	Automatic
+	Runtime & folders	Runtime & folders
+	Tray status	Tray status
+	Active	Active
+	On	On
+	Off	Off
+	Install scope	Install scope
+	Per user	Per user
+	All users	All users
+	Program folder	Program folder
+	Config & logs	Config & logs
+	Open config	Open config
+	Open logs	Open logs
+	Couldn't open the folder: {e}	Couldn't open the folder: {e}
+	How often the launcher looks for new versions.	How often the launcher looks for new versions.
+	Install updates automatically	Install updates automatically
+	Downloads and installs app updates in the background.	Downloads and installs app updates in the background.
+	Notify me when an update is ready	Notify me when an update is ready
+	Shows a notification when an installed app has an update.	Shows a notification when an installed app has an update.
+	Ask for permission once	Ask for permission once
+	One prompt covers every app when you update them all.	One prompt covers every app when you update them all.
+	Release channel	Release channel
+	Beta gets features early and can replace your stable installation. Each app can override this.	Beta gets features early and can replace your stable installation. Each app can override this.
+	Default channel	Default channel
+	Check now	Check now
+	Stay on the newest version, or keep one you choose.	Stay on the newest version, or keep one you choose.
+	Version {version} is available	Version {version} is available
+	Up to date · checked {ago}	Up to date · checked {ago}
+	Full release notes	Full release notes
+	Scales text only. Controls and icons stay the same size.	Scales text only. Controls and icons stay the same size.
+	Sets app icon size on cards in Apps and Nightly.	Sets app icon size on cards in Apps and Nightly.
+	ArtCraft apps only · Community apps keep their own icons	ArtCraft apps only · Community apps keep their own icons
+	Custom icon	Custom icon
+	Default icon	Default icon
+	Change	Change
+	Reset	Reset
+	Live preview	Live preview
+	Mode, Density, Text size and Icon size change this preview as you choose them. Text size scales text only; Icon size scales app icons.	Mode, Density, Text size and Icon size change this preview as you choose them. Text size scales text only; Icon size scales app icons.
+	Update app shortcuts	Update app shortcuts
+	Also update desktop and Start menu shortcut icons when you set a custom app icon	Also update desktop and Start menu shortcut icons when you set a custom app icon
+	Also update the app's menu icon when you set a custom app icon	Also update the app's menu icon when you set a custom app icon
+	Shortcut updated	Shortcut updated
+	Shortcut is shared by all users	Shortcut is shared by all users
+	No shortcut to update	No shortcut to update
+	Shortcut not updated	Shortcut not updated
+	Measuring…	Measuring…
+	{size} of paused and unfinished downloads. They are removed after 30 days.	{size} of paused and unfinished downloads. They are removed after 30 days.
+	Downloads cache	Downloads cache
+	Clear cache	Clear cache
+	Finish or cancel downloads before clearing the cache	Finish or cancel downloads before clearing the cache
+	Couldn't clear the cache: {e}	Couldn't clear the cache: {e}
+	Storage locations	Storage locations
+	Installed apps	Installed apps
+	Installer cache	Installer cache
+	Downloads cache cleared	Downloads cache cleared
+	Space used by apps	Space used by apps
+	{size} in total	{size} in total
+	{count} installed	{count} installed
+	Disk & folders	Disk & folders
+	Disk	Disk
+	Drive {name}	Drive {name}
+	{size} free	{size} free
+	{used} used of {total}	{used} used of {total}
+	Open apps	Open apps
+	Open cache	Open cache
+	Couldn't move the downloads: {e}	Couldn't move the downloads: {e}
+	Moving downloads…	Moving downloads…
+	Change moves the downloads there, into a folder of the launcher's own.	Change moves the downloads there, into a folder of the launcher's own.
+	Moving…	Moving…
+	Installed for all users. Moving it needs the launcher's signed helper, which is not available yet.	Installed for all users. Moving it needs the launcher's signed helper, which is not available yet.
+	The system's installer keeps this copy, so the launcher can't move it.	The system's installer keeps this copy, so the launcher can't move it.
+	Wait until this app's current job has finished.	Wait until this app's current job has finished.
+	Move {name}	Move {name}
+	Move	Move
+	Open {name}	Open {name}
+	Agent apps	Agent apps
+	MCP config preview	MCP config preview
+	Snippet copied by Copy JSON	Snippet copied by Copy JSON
+	No supported AI app was found on this computer.	No supported AI app was found on this computer.
+	The configuration shows here while the Craft gateway is installed.	The configuration shows here while the Craft gateway is installed.
+	Fonts download from their sources only when you install one. Every Craft app shares this setting.	Fonts download from their sources only when you install one. Every Craft app shares this setting.
+	Fonts you haven't installed show a preview from the font server.	Fonts you haven't installed show a preview from the font server.
+	Off: installing also copies fonts to your system's fonts folder, for all apps. Fonts already installed keep their own setting.	Off: installing also copies fonts to your system's fonts folder, for all apps. Fonts already installed keep their own setting.
+	Keep fonts in Craft apps only	Keep fonts in Craft apps only
+	Couldn't change where new fonts go: {e}	Couldn't change where new fonts go: {e}
+	Empty uses the default server. Installs try it first.	Empty uses the default server. Installs try it first.
+	Default	Default
+	Shared fonts	Shared fonts
+	This computer has no shared font folder.	This computer has no shared font folder.
+	Shared folder	Shared folder
+	Every Craft app reads its fonts from this folder.	Every Craft app reads its fonts from this folder.
+	Open fonts folder	Open fonts folder
+	Font sources	Font sources
+	Built-in index	Built-in index
+	Remove {source}	Remove {source}
+	Not curated	Not curated
+	Changed since added	Changed since added
+	The index at this address isn't the one first downloaded from it. Check the source before installing from it.	The index at this address isn't the one first downloaded from it. Check the source before installing from it.
+	Add a source	Add a source
+	Index address	Index address
+	A source you add isn't reviewed: add only indexes you trust. Every font is still checked against its index before it is used.	A source you add isn't reviewed: add only indexes you trust. Every font is still checked against its index before it is used.
+	Downloading the sources…	Downloading the sources…
+	Update sources	Update sources
+	Allow downloads to update	Allow downloads to update
+	Added. It downloads once downloads are allowed.	Added. It downloads once downloads are allowed.
+	The source couldn't be added: {error}	The source couldn't be added: {error}
+	The source couldn't be removed: {error}	The source couldn't be removed: {error}
+	{families} across {sources}	{families} across {sources}
+	Update extensions automatically	Update extensions automatically
+	Coming later. The launcher does not install or update extensions yet.	Coming later. The launcher does not install or update extensions yet.
+	Extra plugin folder	Extra plugin folder
+	Coming later. The launcher does not load plugins from a folder yet.	Coming later. The launcher does not load plugins from a folder yet.
+	Safety	Safety
+	Extensions from other makers	Extensions from other makers
+	Coming later, once review and signing are in place.	Coming later, once review and signing are in place.
+	The launcher lists extensions from craft.ing. It does not install or track them yet.	The launcher lists extensions from craft.ing. It does not install or track them yet.
+	Network	Network
+	Proxy	Proxy
+	System	System
+	Uses the proxy environment variables, then the system proxy. Automatic configuration is not supported.	Uses the proxy environment variables, then the system proxy. Automatic configuration is not supported.
+	Reset the launcher	Reset the launcher
+	Reset…	Reset…
+	This cannot be undone.	This cannot be undone.
+	Puts every setting back to its default and clears the download cache. Installed apps and your files stay.	Puts every setting back to its default and clears the download cache. Installed apps and your files stay.
+	Settings were reset.	Settings were reset.
+	Settings were reset. The download cache was not cleared: {e}	Settings were reset. The download cache was not cleared: {e}
+	Diagnostics	Diagnostics
+	Platform	Platform
+	Unknown	Unknown
+	Before you reset, copy the settings file from the config folder.	Before you reset, copy the settings file from the config folder.
+	Copy diagnostics	Copy diagnostics
+	Diagnostics copied.	Diagnostics copied.
+	Coming later. The launcher shows the connections saved for the Craft apps. It cannot add, change or test one yet.	Coming later. The launcher shows the connections saved for the Craft apps. It cannot add, change or test one yet.
+	On this computer	On this computer
+	Online	Online
+	Key saved	Key saved
+	Manage {name}	Manage {name}
+	No AI connection is saved yet.	No AI connection is saved yet.
+	Add connection	Add connection
+	Which app uses which	Which app uses which
+	No app has chosen a connection of its own.	No app has chosen a connection of its own.
+	Apps without a choice of their own use the default connection.	Apps without a choice of their own use the default connection.
+	Credentials & routing	Credentials & routing
+	Saved keys	Saved keys
+	Local connections	Local connections
+	Feature flag	Feature flag
+	Flag key	Flag key
+	Hidden (off)	Hidden (off)
+	This page shows only while the flag is on.	This page shows only while the flag is on.
+	Test all connections	Test all connections
+	All {count} installed apps. An app you install later is included.	All {count} installed apps. An app you install later is included.
+	{count} of {total} installed apps. New apps stay off until you turn them on.	{count} of {total} installed apps. New apps stay off until you turn them on.
+	Apps agents can use	Apps agents can use
+	Change app access	Change app access
+	Changing this comes later.	Changing this comes later.
+	Choose which Craft apps AI agents can use.	Choose which Craft apps AI agents can use.
+	All installed apps	All installed apps
+	Includes apps you install later.	Includes apps you install later.
+	Only apps I choose	Only apps I choose
+	New apps stay off until you turn them on.	New apps stay off until you turn them on.
+	Search installed apps	Search installed apps
+	No installed Craft app works with agents yet.	No installed Craft app works with agents yet.
+	No app matches the search.	No app matches the search.
+	{count} of {total} apps	{count} of {total} apps
+	MCP connections	MCP connections
+	Allow MCP connections to Craft apps	Allow MCP connections to Craft apps
+	MCP clients	MCP clients
+	Apps MCP clients can use	Apps MCP clients can use
+	Choose which Craft apps MCP clients can use.	Choose which Craft apps MCP clients can use.
+	No installed Craft app works with MCP yet.	No installed Craft app works with MCP yet.
+	While this is on, AI apps that use MCP, such as Claude, Cursor or LM Studio, can work with every installed Craft app through one entry. While it is off, no MCP client can reach them, and the entries added here are removed.	While this is on, AI apps that use MCP, such as Claude, Cursor or LM Studio, can work with every installed Craft app through one entry. While it is off, no MCP client can reach them, and the entries added here are removed.
+	Nightly builds are on	Nightly builds are on
+	Nightly builds are off	Nightly builds are off
+	Experimental apps with separate installations, settings and data.	Experimental apps with separate installations, settings and data.
+	Turning this off keeps installed Nightly copies and their data.	Turning this off keeps installed Nightly copies and their data.
+	Turn off Nightly builds	Turn off Nightly builds
+	Enable Nightly builds…	Enable Nightly builds…
+	Nightly apps don't take MCP connections yet.	Nightly apps don't take MCP connections yet.
+	Enable Nightly builds first. Stays off by default even when Nightly builds are enabled.	Enable Nightly builds first. Stays off by default even when Nightly builds are enabled.
+	Allow MCP connections for Nightly apps	Allow MCP connections for Nightly apps
+	Uses the Windows setting unless you set one.	Uses the Windows setting unless you set one.
+	Clears settings and caches. Installed apps and your files stay.	Clears settings and caches. Installed apps and your files stay.
+	Diagnostics & backup	Diagnostics & backup
+	UI engine	UI engine
+	Config file	Config file
+	Before resetting	Before resetting
+	Export a copy of app.ron or grab diagnostics before resetting launcher state.	Export a copy of app.ron or grab diagnostics before resetting launcher state.
+	Export settings…	Export settings…
+	Settings exported.	Settings exported.
+	Couldn't export the settings: {e}	Couldn't export the settings: {e}
+	Enable Nightly builds?	Enable Nightly builds?
+	Experimental builds may crash or lose unsaved work.	Experimental builds may crash or lose unsaved work.
+	Each Nightly installs alongside its Stable app, with separate settings and data.	Each Nightly installs alongside its Stable app, with separate settings and data.
+	Back up important files. Files saved in Nightly may not open in Stable.	Back up important files. Files saved in Nightly may not open in Stable.
+	Enabling discovery does not install any apps.	Enabling discovery does not install any apps.
+	Enable Nightly builds	Enable Nightly builds
+	API & Local Models	API & Local Models
+	A change applies the next time an AI app connects. One that is running keeps the apps it started with.	A change applies the next time an AI app connects. One that is running keeps the apps it started with.
+	Windows removes this app, then installs it again in the folder you pick. That needs a connection.	Windows removes this app, then installs it again in the folder you pick. That needs a connection.
+	Works with app	Works with app
+	Publisher (craft.ing)	Publisher (craft.ing)
+	Official	Official
+	{count} matching on craft.ing	{count} matching on craft.ing
+	List	List
+	Font	Font
+	Styles & source	Styles & source
+	Clear all	Clear all
+	{matched} of {total} fonts	{matched} of {total} fonts
+	Shared AI models	Shared AI models
+	Model files the Craft apps share. Change the folder in an app's AI settings.	Model files the Craft apps share. Change the folder in an app's AI settings.
+	Open models	Open models
+	Browse by type	Browse by type
+	Type	Type
+	Not rated yet	Not rated yet
+	Rating	Rating
+	Sort by	Sort by
+	Listed	Listed
+	Tags	Tags
+	Links	Links
+	License	License
+	Wiki	Wiki
+	Partner	Partner
+	Games	Games
+	Plugins	Plugins
+	Mods	Mods
+	Themes	Themes
+	Show	Show
+	Hide	Hide
+
+	Install command-line tool and keep it up to date	安裝命令列工具並保持更新
+	Install or repair command-line tool	安裝或修復命令列工具
+	Install command-line tools alongside apps by default	預設隨應用程式一起安裝命令列工具
+	Available tools are installed on the next app install or update. Change individual apps in their menus.	可用工具會在下次安裝或更新應用程式時安裝。可在各應用程式的選單中變更個別設定。
+	Uninstall command-line tool…	解除安裝命令列工具…
+	Uninstall command-line tool?	解除安裝命令列工具？
+	Only the command-line tool will be removed. Your documents and settings stay.	只會移除命令列工具。您的文件和設定將會保留。
+
+# CLI install, update, removal and recovery messages. Names, versions and paths stay literal; nested known errors may be translated.
+@msg	{name} command-line tool {version} was installed	{name} 命令列工具 {version} 已安裝
+@msg	{name} command-line tool was removed	{name} 命令列工具已移除
+@msg	{name} command-line tool couldn't be removed ({error}); its record was kept for retry.	無法移除 {name} 命令列工具（{error}）；已保留紀錄以便重試。
+@msg	{name} was removed, but its command-line tool couldn't be removed ({error}); its record was kept for retry.	{name} 已移除，但其命令列工具無法移除（{error}）；已保留紀錄以便重試。
+@msg	{removed}, but its removal record couldn't be saved ({error}); its record was kept for retry.	{removed}，但無法儲存移除紀錄（{error}）；已保留原紀錄以便重試。
+@msg	Enable this app's command-line tool on macOS before installing it.	安裝前，請先在 macOS 上啟用此應用程式的命令列工具。
+@msg	Check for updates before installing the command-line tool.	安裝命令列工具前，請先檢查更新。
+@msg	Check for updates after changing the selected version before installing the command-line tool.	變更選取的版本後，請先檢查更新，再安裝命令列工具。
+@msg	Install the selected app version before installing its matching command-line tool.	安裝對應的命令列工具前，請先安裝選取的應用程式版本。
+@msg	command-line tools aren't installed in portable mode	可攜模式下不安裝命令列工具
+@msg	this release has no command-line tool; the installed tool stays at {version}	此版本未提供命令列工具；已安裝的工具會保留在 {version} 版本
+@msg	this release has no command-line tool for this platform	此版本未提供適用於此平台的命令列工具
+@msg	command-line tool installation is only available on macOS	命令列工具僅支援在 macOS 上安裝
+@msg	ArtCraft Launcher has no macOS signing team recorded for this app, so its command-line tool wasn't installed	ArtCraft Launcher 未記錄此應用程式的 macOS 簽署團隊，因此未安裝其命令列工具
+@msg	no macOS signing team is configured for this app	尚未為此應用程式設定 macOS 簽署團隊
+@msg	no valid macOS signing team is configured, so the command-line tool wasn't installed	未設定有效的 macOS 簽署團隊，因此未安裝命令列工具
+@msg	{name}'s command-line tool download does not match the advertised version {version}.	{name} 的命令列工具下載內容與公布的 {version} 版本不符。
+@msg	{path} already exists and wasn't made by ArtCraft Launcher, so the command-line tool wasn't installed	{path} 已存在且並非由 ArtCraft Launcher 建立，因此未安裝命令列工具
+@msg	{path} is a link, so the command-line tool wasn't installed	{path} 是連結，因此未安裝命令列工具
+@msg	{path} isn't a folder, so the command-line tool wasn't installed	{path} 不是檔案夾，因此未安裝命令列工具
+@msg	the download doesn't contain {name}	下載內容中沒有 {name}
+@msg	couldn't read the command-line tool's unusual path	無法讀取命令列工具的異常路徑
+@msg	couldn't read the command-line tool's version ({error})	無法讀取命令列工具的版本（{error}）
+@msg	the command-line tool didn't report a recognizable version	命令列工具未回報可辨識的版本
+@msg	the requested command-line tool version isn't valid	要求的命令列工具版本無效
+@msg	the command-line tool reports version {actual}, but this release requires {expected}	命令列工具回報的版本為 {actual}，但此版本要求 {expected}
+@msg	couldn't move the old command-line tool aside ({error})	無法暫存舊命令列工具（{error}）
+@msg	couldn't put the command-line tool in place ({error})	無法放置命令列工具（{error}）
+@msg	couldn't save the command-line tool's record ({error})	無法儲存命令列工具的紀錄（{error}）
+@msg	couldn't remove the new tool ({error})	無法移除新工具（{error}）
+@msg	couldn't restore the old tool ({error})	無法復原舊工具（{error}）
+@msg	couldn't remove the new link ({error})	無法移除新連結（{error}）
+@msg	couldn't restore the old link ({error})	無法復原舊連結（{error}）
+@msg	couldn't read the command-line tool ZIP ({error})	無法讀取命令列工具 ZIP（{error}）
+@msg	the command-line tool ZIP contains duplicate paths	命令列工具 ZIP 包含重複路徑
+@msg	the command-line tool ZIP contains too many entries	命令列工具 ZIP 包含過多項目
+@msg	the command-line tool ZIP exceeds the maximum unpacked size	命令列工具 ZIP 超過了解壓縮後的大小上限
+@msg	the command-line tool ZIP contains an unsafe path	命令列工具 ZIP 包含不安全的路徑
+@msg	the command-line tool ZIP contains an unsafe path, link or special file	命令列工具 ZIP 包含不安全的路徑、連結或特殊檔案
+@msg	the command-line tool ZIP has a nonempty directory entry	命令列工具 ZIP 含有非空的目錄項目
+@msg	the command-line tool ZIP has an unexpected unpacked size	命令列工具 ZIP 的解壓縮大小不符預期
+@msg	couldn't check the tool's unusual path, so it wasn't installed	無法檢查工具的異常路徑，因此未安裝
+@msg	macOS verification of the command-line tool (signature integrity) did not succeed ({error}), so it wasn't installed	命令列工具的 macOS 驗證（簽章完整性）未通過（{error}），因此未安裝
+@msg	macOS verification of the command-line tool (developer identity) did not succeed ({error}), so it wasn't installed	命令列工具的 macOS 驗證（開發者身分）未通過（{error}），因此未安裝
+@msg	macOS verification of the command-line tool (notarization) did not succeed ({error}), so it wasn't installed	命令列工具的 macOS 驗證（公證）未通過（{error}），因此未安裝
+@msg	{path} already exists and doesn't point to this command-line tool, so it wasn't replaced	{path} 已存在且未指向此命令列工具，因此未取代
+@msg	the command-line tool's removal record doesn't match this app, so nothing was removed	命令列工具的移除紀錄與此應用程式不符，因此未移除任何內容
+@msg	{path} isn't a real folder, so nothing was removed through it	{path} 不是真正的檔案夾，因此未透過此路徑移除任何內容
+@msg	couldn't inspect {path} ({error})	無法檢查 {path}（{error}）
+@msg	couldn't create {path} ({error})	無法建立 {path}（{error}）
+@msg	couldn't create a staging folder in {path} ({error})	無法在 {path} 中建立暫存檔案夾（{error}）
+@msg	couldn't make {name} runnable ({error})	無法將 {name} 設為可執行（{error}）
+@msg	couldn't link {path} ({error})	無法建立連結 {path}（{error}）
+@msg	couldn't remove {path} ({error})	無法移除 {path}（{error}）
+@msg	{error}; {restore}; recovery files were kept at {path}	{error}；{restore}；復原檔案保留在 {path}
+@msg	couldn't discard {path} ({error})	無法捨棄 {path}（{error}）
+@msg	Couldn't inspect {path} ({error}); its removal record was kept for retry.	無法檢查 {path}（{error}）；已保留其移除紀錄以便重試。
+@msg	{path} is still present but couldn't be identified as {name}; it was left alone and its removal record was kept for retry.	{path} 仍然存在，但無法確認其為 {name}；未作變更，並保留了移除紀錄以便重試。
+@msg	{name} installed: {version} ({cli})	{name} 已安裝：{version} ({cli})
+@msg	{name} installed: {version} (its command-line tool wasn't installed: {error})	{name} 已安裝：{version} (其命令列工具未安裝：{error})
+@msg	{name} installed: {version} (this release publishes no checksum, so only its size was checked) ({cli})	{name} 已安裝：{version}（此版本未公布檢查碼，因此僅核對檔案大小） ({cli})
+@msg	{name} installed: {version} (this release publishes no checksum, so only its size was checked) (its command-line tool wasn't installed: {error})	{name} 已安裝：{version}（此版本未公布檢查碼，因此僅核對檔案大小） (其命令列工具未安裝：{error})
+@msg	{name} updated to {version} ({cli})	{name} 已更新至 {version} ({cli})
+@msg	{name} updated to {version} (its command-line tool wasn't installed: {error})	{name} 已更新至 {version} (其命令列工具未安裝：{error})
+@msg	{name} updated to {version} (this release publishes no checksum, so only its size was checked) ({cli})	{name} 已更新至 {version}（此版本未公布檢查碼，因此僅核對檔案大小） ({cli})
+@msg	{name} updated to {version} (this release publishes no checksum, so only its size was checked) (its command-line tool wasn't installed: {error})	{name} 已更新至 {version}（此版本未公布檢查碼，因此僅核對檔案大小） (其命令列工具未安裝：{error})
+@msg	{name}'s download does not match the advertised version {version}.	{name} 的下載內容與公布的 {version} 版本不符。
+@msg	{name}'s download URL filename does not match selected asset {asset}.	{name} 的下載 URL 檔名與所選資源 {asset} 不符。
+	Resume CLI	Resume CLI
+	Resume CLI download	Resume CLI download
+	Retry CLI	Retry CLI
+	Retry CLI download	Retry CLI download
+	Discard CLI download	Discard CLI download
+	The command-line tool will also be removed.	The command-line tool will also be removed.
+	Wait for the current operation to finish before uninstalling.	Wait for the current operation to finish before uninstalling.
+@msg	Wait for the current operation to finish before managing the command-line tool.	Wait for the current operation to finish before managing the command-line tool.
+@msg	ArtCraft Launcher couldn't verify that it installed the folder at {path}. Move the folder aside, then retry.	ArtCraft Launcher couldn't verify that it installed the folder at {path}. Move the folder aside, then retry.
+@msg	Choose a folder outside the launcher's command-line tools folder.	Choose a folder outside the launcher's command-line tools folder.
+@msg	The command-line tools folder contains an app or downloads. Move them before trying again.	The command-line tools folder contains an app or downloads. Move them before trying again.
